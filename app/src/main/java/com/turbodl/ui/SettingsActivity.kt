@@ -164,7 +164,7 @@ class SettingsActivity : Activity() {
         val v = LinearLayout(this)
         v.orientation = LinearLayout.VERTICAL
         v.setPadding(50, 22, 50, 22)
-        v.background = getDrawable(android.R.drawable.list_selector_background)
+        v.background = Ui.listSelector(this)
         val t1 = TextView(this); t1.text = title; t1.textSize = 15f
         v.addView(t1)
         if (sub.isNotEmpty()) {

@@ -75,12 +75,39 @@ object Ui {
     /** Naranja de acento según el tema (más claro en oscuro). */
     fun accent(ctx: Context): Int = c(ctx, android.R.attr.colorAccent)
 
-    /** Drawable de botón plano (sin fondo, con ripple) del tema activo.
-     *  Es un ATRIBUTO de tema, no un recurso directo: hay que resolverlo. */
-    fun borderless(act: Activity): android.graphics.drawable.Drawable? {
-        val v = android.util.TypedValue()
-        act.theme.resolveAttribute(android.R.attr.borderlessButtonStyle, v, true)
-        return act.getDrawable(v.resourceId)
+    /** Drawable de botón plano (sin fondo, feedback al pulsar) con la
+     *  paleta del tema. Hasta 4.17 resolvía el atributo de framework
+     *  borderlessButtonStyle y le pasaba a getDrawable() el ID de ESTILO
+     *  resultante. En ROMs OEM eso revienta: en un BLU C5L Max (Android
+     *  11, reportado con la 4.17) el tema resolvía un estilo privado del
+     *  framework (0x103029a — no está en public.xml, los IDs privados no
+     *  están congelados entre builds) que no existe en la tabla de
+     *  recursos del fabricante → Resources$NotFoundException al abrir
+     *  Notas. Ahora se dibuja 100% en código con tdSoft: cero recursos
+     *  del framework, cero sorpresas por ROM. */
+    fun borderless(act: Activity): android.graphics.drawable.Drawable = pressable(act)
+
+    /** Selector de filas/listas con feedback al pulsar, del tema activo.
+     *  Sustituye a android.R.drawable.list_selector_background (público
+     *  y congelado, pero de API 1 y con un resalte amarillo fuera de la
+     *  paleta td*): mismo criterio que borderless — nada del framework
+     *  para fondos — y de paso el feedback sigue el tema claro/oscuro. */
+    fun listSelector(ctx: Context): android.graphics.drawable.Drawable = pressable(ctx)
+
+    private fun pressable(ctx: Context): android.graphics.drawable.Drawable = try {
+        val pressed = android.graphics.drawable.GradientDrawable()
+        pressed.cornerRadius = 6f * ctx.resources.displayMetrics.density
+        pressed.setColor(soft(ctx))
+        val idle = android.graphics.drawable.GradientDrawable()
+        idle.cornerRadius = 6f * ctx.resources.displayMetrics.density
+        idle.setColor(0x00000000)
+        val s = android.graphics.drawable.StateListDrawable()
+        s.addState(intArrayOf(android.R.attr.state_pressed), pressed)
+        s.addState(intArrayOf(), idle)
+        s
+    } catch (e: Exception) {
+        // red de seguridad: nunca vale la pena morir por un fondo
+        android.graphics.drawable.ColorDrawable(0x00000000)
     }
 
     fun fontScale(ctx: Context): Float {

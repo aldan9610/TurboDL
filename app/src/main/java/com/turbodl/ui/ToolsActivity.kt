@@ -126,7 +126,7 @@ class ToolsActivity : Activity() {
         val v = LinearLayout(this)
         v.orientation = LinearLayout.VERTICAL
         v.setPadding(dp(20), dp(16), dp(20), dp(16))
-        v.background = getDrawable(android.R.drawable.list_selector_background)
+        v.background = Ui.listSelector(this)
         val t1 = TextView(this)
         t1.text = title
         t1.textSize = 15f

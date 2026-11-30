@@ -1,3 +1,65 @@
+# TurboDL 4.18 — Notas de la versión
+
+Fecha: 2026-11-30
+
+## Bug corregido: Notas se cerraba al abrir en algunos móviles (Resources$NotFoundException)
+
+Reportaste dos crashes idénticos al abrir la herramienta de Notas en un
+BLU C5L Max (Android 11): `Unable to start activity
+NotesActivity: Resources$NotFoundException: Resource ID #0x103029a`,
+desde `NotesActivity.barBtn` → `Context.getDrawable`.
+
+**La causa.** El botón plano de la barra de Notas pedía su fondo al
+framework: `Ui.borderless()` resolvía el atributo de tema
+`android.R.attr.borderlessButtonStyle` y le pasaba el ID resultante a
+`getDrawable()`. El problema es que ese atributo no resuelve a un
+recurso público, sino a un **estilo privado del framework** — el ID
+0x103029a no aparece en `public.xml` de AOSP ni de Android 11 ni de
+Android 14, porque los IDs de recursos privados **no están congelados**
+entre builds: cada fabricante puede renumerarlos, sustituirlos o no
+incluirlos. En la ROM MediaTek de ese BLU, el tema resolvía un estilo
+que no existe en su tabla de recursos y la búsqueda explotaba al
+arrancar la actividad. No era un bug del código de Notas en sí: era una
+apuesta a un recurso invisible que en los emuladores y en la mayoría de
+ROMs sale bien y en esa ROM no.
+
+**La corrección.** `Ui.borderless()` ya no toca el framework: devuelve
+un `StateListDrawable` construido en código (fondo `tdSoft` al pulsar,
+transparente en reposo, esquinas redondeadas) con la paleta del tema
+activo — el mismo mecanismo que ya usa el resto de la app y que en ese
+BLU funciona, porque Notas solo moría al resolver recursos del sistema.
+Si algo fallara igualmente, la red de seguridad devuelve un
+`ColorDrawable` transparente en lugar de lanzar la excepción hacia
+arriba.
+
+## Blindaje: auditados TODOS los recursos del framework usados como fondo
+
+La misma apuesta estaba repetida en 11 sitios más, todos con
+`getDrawable(android.R.drawable.list_selector_background)` como fondo
+de filas y celdas: Herramientas (1), Ajustes (1), Vault (2) y el
+navegador (7: historial, marcadores, descargas detectadas, páginas
+guardadas, accesos, menú y credenciales). `list_selector_background` es
+público y congelado desde la API 1, así que no causaba crashes, pero
+es un recurso del framework igualmente y su resalte amarillo antiguo
+estaba fuera de la paleta `td*` de la 4.17. Todos usan ahora el nuevo
+`Ui.listSelector()`, que dibuja el selector en código siguiendo el tema
+claro/oscuro/AMOLED — de paso el feedback al pulsar por fin es
+coherente con el resto de la interfaz.
+
+El resto de usos de `android.R.*` se auditaron y se conservan a
+propósito: `stat_sys_download` como icono de notificación (público
+desde API 1, presente en toda ROM; las notificaciones de descarga
+siempre funcionaron en el dispositivo afectado), `colorAccent`,
+`android.R.id.*` y los layouts `simple_*` del sistema, que son
+contratos públicos estables.
+
+**Tests:** `UiTest` (Robolectric) blindado con 3 casos: `borderless`
+devuelve un `StateListDrawable` no nulo sin resolver estilos del
+sistema, `listSelector` idem, y los helpers `td*` resuelven el color
+del tema activo (no el fallback de emergencia de `Ui.c`).
+
+---
+
 # TurboDL 4.17 — Notas de la versión
 
 Fecha: 2026-11-27

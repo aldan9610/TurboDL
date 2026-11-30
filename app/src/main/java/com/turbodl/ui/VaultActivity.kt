@@ -689,7 +689,7 @@ class VaultActivity : Activity() {
             setImageResource(drawable)
             setColorFilter(cSec)
             contentDescription = desc
-            background = getDrawable(android.R.drawable.list_selector_background)
+            background = Ui.listSelector(this@VaultActivity)
             val p = dp(6); setPadding(p, p, p, p)
             setOnClickListener { onClick() }
         }
@@ -844,7 +844,7 @@ class VaultActivity : Activity() {
                 ImageView(ctx).apply {
                     setImageResource(res); setColorFilter(tint)
                     contentDescription = desc
-                    background = getDrawable(android.R.drawable.list_selector_background)
+                    background = Ui.listSelector(this@VaultActivity)
                     val p = dp(4); setPadding(p, p, p, p)
                 }
 

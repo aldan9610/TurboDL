@@ -2351,7 +2351,7 @@ class BrowserActivity : Activity() {
                 v.text = "${(r.title.ifEmpty { r.url }).take(60)}\n" +
                         "${MediaProbe.hostOf(r.url)} · ${java.text.DateFormat.getDateTimeInstance(
                             java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(r.time))}"
-                v.background = getDrawable(android.R.drawable.list_selector_background)
+                v.background = Ui.listSelector(this@BrowserActivity)
                 return v
             }
         }
@@ -3529,7 +3529,7 @@ class BrowserActivity : Activity() {
                 v.setPadding(40, 26, 40, 26)
                 v.textSize = 13f
                 v.text = "${t.take(60)}\n${MediaProbe.hostOf(u)}"
-                v.background = getDrawable(android.R.drawable.list_selector_background)
+                v.background = Ui.listSelector(this@BrowserActivity)
                 return v
             }
         }
@@ -3713,7 +3713,7 @@ class BrowserActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(16), dp(10), dp(8), dp(10))
-        row.background = getDrawable(android.R.drawable.list_selector_background)
+        row.background = Ui.listSelector(this)
         // favicon circular: letra inicial sobre color derivado del host
         val fav = TextView(this)
         fav.textSize = 15f
@@ -3985,7 +3985,7 @@ class BrowserActivity : Activity() {
         cell.orientation = LinearLayout.VERTICAL
         cell.gravity = Gravity.CENTER
         cell.setPadding(dp(4), dp(10), dp(4), dp(10))
-        cell.background = getDrawable(android.R.drawable.list_selector_background)
+        cell.background = Ui.listSelector(this)
         // Icono emoji de la celda.
         val iconView = TextView(this)
         iconView.text = c.icon
@@ -4231,7 +4231,7 @@ class BrowserActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(14), dp(9), dp(6), dp(9))
-        row.background = getDrawable(android.R.drawable.list_selector_background)
+        row.background = Ui.listSelector(this)
         val ic = TextView(this)
         ic.text = s.icon
         ic.textSize = 15f
@@ -4661,7 +4661,7 @@ class BrowserActivity : Activity() {
                     java.text.DateFormat.getDateTimeInstance(
                         java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
                         .format(java.util.Date(s.time))
-                v.background = getDrawable(android.R.drawable.list_selector_background)
+                v.background = Ui.listSelector(this@BrowserActivity)
                 return v
             }
         }
@@ -5421,7 +5421,7 @@ class BrowserActivity : Activity() {
                 v.textSize = 13f
                 v.text = "${c.host}\n${c.username.ifEmpty { "(solo bloqueo de guardado)" }}" +
                     if (c.never) " · nunca preguntar" else ""
-                v.background = getDrawable(android.R.drawable.list_selector_background)
+                v.background = Ui.listSelector(this@BrowserActivity)
                 return v
             }
         }
