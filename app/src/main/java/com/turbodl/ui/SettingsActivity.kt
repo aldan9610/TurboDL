@@ -43,6 +43,13 @@ class SettingsActivity : Activity() {
         Ui.styleAll(findViewById(android.R.id.content))
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 4.19: refresca los subtítulos al volver de pantallas hijas
+        // (p. ej. tras vaciar el registro en CrashLogActivity).
+        buildUi()
+    }
+
     private fun buildUi() {
         root.removeAllViews()
         root.setPadding(0, 0, 0, 40)
@@ -95,7 +102,10 @@ class SettingsActivity : Activity() {
         header("Mantenimiento")
         row("💾 Exportar descargas (respaldo JSON)", exportText()) { exportTasks() }
         row("📥 Restaurar descargas desde respaldo", "") { importTasks() }
-        row("🐞 Compartir registro de fallos", crashText()) { shareCrashLog() }
+        row("🐞 Registro de fallos", crashText()) {
+            startActivity(android.content.Intent(
+                this, com.turbodl.ui.CrashLogActivity::class.java))
+        }
         row("⬆ Buscar actualizaciones", updateText()) { checkUpdate() }
 
         header("Apariencia")
@@ -582,26 +592,6 @@ class SettingsActivity : Activity() {
     private fun checkUpdate() {
         toast("Consultando GitHub…")
         com.turbodl.util.Updater.check(this, eng, manual = true)
-    }
-
-    private fun shareCrashLog() {
-        val f = com.turbodl.util.CrashLog.logFile(this)
-        if (!f.exists() || f.length() == 0L) {
-            toast("No hay fallos registrados. ¡Buena señal!")
-            return
-        }
-        try {
-            val uri = android.net.Uri.parse(
-                "content://com.turbodl.files/logs/${android.net.Uri.encode(f.name)}")
-            val i = Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Registro de fallos de TurboDL")
-                .putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            startActivity(Intent.createChooser(i, "Compartir registro"))
-        } catch (e: Exception) {
-            toast("No se pudo compartir: ${e.message}")
-        }
     }
 
     /** Respaldo: tareas + ajustes clave en un JSON. */

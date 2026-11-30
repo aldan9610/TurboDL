@@ -146,6 +146,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.CrashLogActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.VideoActivity"
             android:exported="false"
             android:supportsPictureInPicture="true"

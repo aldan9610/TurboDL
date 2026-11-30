@@ -11,8 +11,9 @@ import java.util.Locale
 /**
  * Registro local de fallos: las excepciones no capturadas se anexan a
  * filesDir/logs/crash.log (capado a ~300 KB) con versión y modelo del
- * dispositivo. Sin telemetría remota: el usuario decide si lo comparte
- * desde Ajustes > "Compartir registro de fallos".
+ * dispositivo. Sin telemetría remota: el usuario decide qué hacer desde
+ * Ajustes > "Registro de fallos", que abre CrashLogActivity (copiar,
+ * exportar TXT/JSON/CSV, compartir, vaciar).
  */
 object CrashLog {
 
@@ -70,4 +71,113 @@ object CrashLog {
                 "hilo: ${thread?.name ?: "?"}\n$sw\n", Charsets.UTF_8
         )
     }
+
+    // -------------------- estructura y exportación (4.19) --------------------
+
+    /** Texto completo del registro ("" si no hay fichero). */
+    fun readText(ctx: Context): String = try {
+        val f = logFile(ctx)
+        if (f.exists()) f.readText(Charsets.UTF_8) else ""
+    } catch (e: Exception) { "" }
+
+    /** Un fallo registrado: cabecera "== fecha · app · Android · equipo",
+     *  línea "hilo: X" y el stacktrace completo. */
+    class Entry(
+        val fecha: String,       // "2026-11-29 11:16:54"
+        val app: String,         // "TurboDL 4.17"
+        val androidV: String,    // "11"
+        val dispositivo: String, // "BLU C5L Max"
+        val hilo: String,        // "main"
+        val stack: String        // stacktrace completo
+    ) {
+        /** Primera línea útil del stack (la del tipo de excepción). */
+        val resumen: String
+            get() = stack.lineSequence().firstOrNull {
+                it.contains("Exception") || it.contains("Error")
+            } ?: stack.lineSequence().firstOrNull { it.isNotBlank() } ?: ""
+    }
+
+    /** Parsea el registro en entradas estructuradas. Tolera el registro
+     *  capado (el corte de los 300 KB puede dejar un bloque inicial a
+     *  medias): todo lo anterior a la primera marca "== " se ignora. */
+    fun parse(text: String): List<Entry> {
+        val out = mutableListOf<Entry>()
+        var fecha = ""; var app = ""; var and = ""; var disp = ""; var hilo = ""
+        val stack = StringBuilder()
+        var enBloque = false
+        fun cerrar() {
+            if (enBloque && fecha.isNotEmpty())
+                out.add(Entry(fecha, app, and, disp, hilo, stack.toString().trimEnd()))
+        }
+        for (raw in text.lines()) {
+            if (raw.startsWith("== ")) {
+                cerrar()
+                fecha = ""; app = ""; and = ""; disp = ""; hilo = ""
+                stack.setLength(0)
+                enBloque = true
+                // "== 2026-11-29 11:16:54 · TurboDL 4.17 · Android 11 · BLU C5L Max"
+                val p = raw.removePrefix("== ").split(" · ")
+                if (p.isNotEmpty()) fecha = p[0].trim()
+                if (p.size > 1) app = p[1].trim()
+                if (p.size > 2) and = p[2].trim().removePrefix("Android ")
+                if (p.size > 3) disp = p[3].trim()
+            } else if (!enBloque) {
+                // basura antes del primer bloque completo: ignorar
+            } else if (raw.startsWith("hilo: ")) {
+                hilo = raw.removePrefix("hilo: ").trim()
+            } else {
+                stack.append(raw).append('\n')
+            }
+        }
+        cerrar()
+        return out
+    }
+
+    /** JSON (array de objetos) sin dependencias: escape manual de
+     *  comillas, barra invertida y caracteres de control. */
+    fun toJson(entries: List<Entry>): String {
+        val sb = StringBuilder("[")
+        entries.forEachIndexed { i, e ->
+            if (i > 0) sb.append(',')
+            sb.append("{\"fecha\":").append(jsonStr(e.fecha))
+                .append(",\"app\":").append(jsonStr(e.app))
+                .append(",\"android\":").append(jsonStr(e.androidV))
+                .append(",\"dispositivo\":").append(jsonStr(e.dispositivo))
+                .append(",\"hilo\":").append(jsonStr(e.hilo))
+                .append(",\"resumen\":").append(jsonStr(e.resumen))
+                .append(",\"stack\":").append(jsonStr(e.stack))
+                .append('}')
+        }
+        return sb.append(']').toString()
+    }
+
+    private fun jsonStr(s: String): String {
+        val sb = StringBuilder("\"")
+        for (c in s) when (c) {
+            '\\' -> sb.append("\\\\")
+            '"' -> sb.append("\\\"")
+            '\n' -> sb.append("\\n")
+            '\r' -> sb.append("\\r")
+            '\t' -> sb.append("\\t")
+            else -> if (c < ' ') sb.append("\\u%04x".format(c.code)) else sb.append(c)
+        }
+        return sb.append('"').toString()
+    }
+
+    /** CSV (RFC 4180): cabecera, campos entrecomillados, comillas
+     *  internas duplicadas y líneas CRLF para que Excel lo abra bien. */
+    fun toCsv(entries: List<Entry>): String {
+        val sb = StringBuilder("fecha,app,android,dispositivo,hilo,resumen\r\n")
+        for (e in entries) {
+            sb.append(csv(e.fecha)).append(',')
+                .append(csv(e.app)).append(',')
+                .append(csv(e.androidV)).append(',')
+                .append(csv(e.dispositivo)).append(',')
+                .append(csv(e.hilo)).append(',')
+                .append(csv(e.resumen)).append("\r\n")
+        }
+        return sb.toString()
+    }
+
+    private fun csv(s: String): String = "\"" + s.replace("\"", "\"\"") + "\""
 }

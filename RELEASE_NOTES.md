@@ -1,3 +1,46 @@
+# TurboDL 4.19 — Notas de la versión
+
+Fecha: 2026-11-30
+
+## Nuevo: vista propia del registro de fallos, con todo el control
+
+Hasta ahora la única puerta al registro de crashes era una fila de
+Ajustes ("Compartir registro de fallos") que compartía el fichero
+completo a ciegas: no podías verlo dentro de la app, ni copiar un
+stacktrace concreto, ni guardarlo en otro formato, ni borrarlo. La
+4.19 estrena **CrashLogActivity**, una vista propia estilo app (barra
+superior, paleta del tema claro/oscuro/AMOLED, apta para pantallas
+pequeñas) a la que se llega desde Ajustes > "🐞 Registro de fallos".
+
+Qué puedes hacer en ella:
+
+- **Ver el registro completo** como texto monoespaciado **seleccionable**
+  (seleccionas el fragmento que quieras, por ejemplo solo el stacktrace
+  de la excepción que te interesa) y una línea de resumen: cuántos
+  fallos hay, cuánto ocupan y de qué fecha a qué fecha.
+- **Copiar al portapapeles** todo el registro de una vez (para pegarlo
+  en un chat, un correo o un issue).
+- **Exportar en tres formatos**, eligiendo carpeta y nombre con el
+  selector estándar de Android (SAF): **TXT** (el registro tal cual),
+  **JSON** (entradas estructuradas: fecha, app, Android, dispositivo,
+  hilo, resumen y stack) y **CSV** (tabla RFC 4180 lista para Excel o
+  Sheets, con las comillas bien escapadas). También queda el camino de
+  siempre, **compartir el fichero TXT** sin elegir carpeta.
+- **Vaciar el registro** con confirmación (te dice cuántos fallos va a
+  borrar). Al volver a Ajustes, la fila se refresca sola (nuevo
+  `onResume`).
+
+Debajo del capó, `CrashLog` ganó funciones puras de parseo y
+serialización: `parse()` divide el registro en entradas estructuradas y
+tolera el registro capado a 300 KB (cuando el corte deja un bloque a
+medias, lo ignora en lugar de cascar); `toJson()` y `toCsv()` se
+serializan a mano (escape correcto de comillas, barras y saltos; CSV
+con CRLF y comillas duplicadas según RFC 4180). Todo blindado con 12
+casos nuevos en `CrashLogTest` (parseo de cabeceras, stacktraces,
+resumen, JSON con escapes, CSV con comillas, casos vacíos y truncados).
+
+---
+
 # TurboDL 4.18 — Notas de la versión
 
 Fecha: 2026-11-30
