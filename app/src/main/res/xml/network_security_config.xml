@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    4.19 (rec. 5 del análisis): Network Security Config.
+
+    El manifest declara usesCleartextTraffic="true" porque el gestor de
+    descargas acepta URLs HTTP arbitrarias del usuario (por eso esta
+    config lo re-declara en base-config: desde API 24 este fichero tiene
+    PRIORIDAD y sin ese atributo explícito el cleartext global se
+    desactivaría, rompiendo descargas HTTP legítimas).
+
+    Lo que esta config SÍ endurece: los hosts que TurboDL contacta por
+    detrás del usuario quedan OBLIGADOS a HTTPS (un MITM ya no puede
+    degradarlos a HTTP para servir listas de filtros manipuladas o un
+    APK de "actualización" falso) y en TODOS los hosts solo se confía en
+    las CAs del sistema (las CAs instaladas por el usuario —y con ellas
+    los proxies de interceptación tipo mitmproxy— dejan de ser válidos
+    para la app, que es el default de targetSdk>=24, aquí explícito).
+
+    Hosts obligados a HTTPS (los que la app usa sin decisión del usuario):
+      · api.github.com / github.com / objects.githubusercontent.com —
+        comprobación y descarga de actualizaciones (Updater.kt)
+      · raw.githubusercontent.com — lista de hosts StevenBlack
+      · easylist.to — EasyList / EasyPrivacy / EasyList Spanish
+      · filters.adtidy.org — listas Annoyances de AdGuard
+      · easylist-downloads.adblockplus.org — anti-adblock filters
+      · fanboy.co.nz / secure.fanboy.co.nz — Fanboy annoyance
+      · codeberg.org — espejo del proyecto (README)
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">api.github.com</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">objects.githubusercontent.com</domain>
+        <domain includeSubdomains="true">raw.githubusercontent.com</domain>
+        <domain includeSubdomains="true">easylist.to</domain>
+        <domain includeSubdomains="true">filters.adtidy.org</domain>
+        <domain includeSubdomains="true">easylist-downloads.adblockplus.org</domain>
+        <domain includeSubdomains="true">fanboy.co.nz</domain>
+        <domain includeSubdomains="true">codeberg.org</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

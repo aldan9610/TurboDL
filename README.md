@@ -1,33 +1,59 @@
-# TurboDL 4.7
+# TurboDL
 
-Gestor de descargas multipropósito para Android, escrito **100 % en código
-original Kotlin** (con pequeños analizadores Java puros para MP4/M3U/MPD y un
-motor de bloqueo de anuncios también en Kotlin, sin código nativo).
-Inspirado en la funcionalidad de FileCentipede, sin ninguna relación con sus
-autores ni su código. Gratis, sin anuncios, sin suscripciones, sin límites.
+[![Release](https://img.shields.io/badge/release-4.19-blue)](../../releases)
+[![API](https://img.shields.io/badge/API-26%2B-blueviolet)](https://android-arsenal.com/api?level=26)
+[![Licencia](https://img.shields.io/badge/licencia-propietaria-red)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-224%20JVM-brightgreen)](#compilar)
+[![Lenguaje](https://img.shields.io/badge/Kotlin-100%25%20del%20c%C3%B3digo%20original-7f52ff)](#estructura)
 
-## Novedades de la 4.7 — barra del navegador: título de página, selección total al editar y URL a pantalla completa
+**Gestor de descargas multipropósito para Android con navegador integrado,
+bloqueador de anuncios, bóveda de credenciales con 2FA, notas y sandbox
+multiusuario.** Núcleo 100 % Kotlin original (más pequeños analizadores Java
+puros para MP4/M3U/MPD); desde la 4.11 incluye el **motor de bloqueo nativo
+de Brave** (fork LGPL-2.1 de AdblockAndroid) con fallback automático al
+motor Kotlin propio. Inspirado en la funcionalidad de FileCentipede, sin
+ninguna relación con sus autores ni su código. **Gratis, sin anuncios, sin
+suscripciones, sin límites.**
 
-La barra superior ahora se comporta como el navegador de referencia que
-enviaste en capturas:
+| | |
+|---|---|
+| **Descarga** | HTTP/HTTPS con reintentos y reanudación, HLS/DASH con subtítulos y audio separado, BitTorrent/magnet, FTP/FTPS, thunder:// flashget:// qqdl:// |
+| **Navegador** | Pestañas, privado, modo lector, exportar página (PDF/MD/MHT/HTML/TXT/PNG), notas estilo ColorNote, caché HTTP, proxy por app |
+| **Bloqueo** | Motor Brave nativo / motor Kotlin propio / solo hosts, listas EasyList/EasyPrivacy/AdGuard Annoyances, fusible anti-sobre-bloqueo, escudo por pestaña |
+| **Seguridad** | Bóveda estilo KeePassXC (AES-256-GCM + AndroidKeyStore), TOTP/HOTP/Steam Guard, carpetas anidadas, usuarios sandbox con datos aislados |
+| **Diagnóstico** | Registro de fallos visible y exportable (TXT/JSON/CSV), log de red por sesión |
+| **Requisitos** | Android 8.0+ (API 26); funciona con 1 GB de RAM (con <1,5 GB el motor Brave cede al Kotlin automáticamente) |
 
-- **Título, no URL**: navegando, la barra muestra el **título de la
-  página** ("Release TurboDL 4.6 · aldan9610/TurboDL") en vez de la URL.
-  Si la página no da título, muestra la URL.
-- **Tocar = URL seleccionada entera**: al tocar, la barra pasa a la URL
-  completa con **todo seleccionado** — escribir un carácter la reemplaza
-  (navegación rápida), y el menú contextual nativo ofrece cortar/copiar/
-  compartir/pegar. Debajo queda la **tarjeta de la página actual** (📄
-  título + URL) para volver con un toque.
-- **⇱ URL a pantalla completa**: en edición con URLs largas aparece el
-  botón ⇱: la URL envuelta en varias líneas y seleccionada, con
-  **→ Ir**, **📋 Copiar** y **⇲ Colapsar**.
-- **Título en vivo**: `onReceivedTitle` (WebChromeClient) refresca la
-  barra cuando el título llega tarde (SPAs); al cambiar de pestaña se
-  muestra el título de la pestaña destino.
+Instalación: descarga el APK desde [Releases](../../releases) (el
+auto-actualizador de la app avisa de versiones nuevas; misma firma en todas
+las versiones desde la 4.2.4, se actualiza sin desinstalar). Espejo en
+[Codeberg](https://codeberg.org/seguridad-social/TurboDL).
 
-versionCode 26, versionName 4.7. **145 tests JVM pasan** (0 fallos).
-Misma firma que 4.3–4.6.
+## Novedades 4.15 – 4.19
+
+- **4.19** — vista propia del **registro de fallos** (CrashLogActivity):
+  texto monoespaciado seleccionable con resumen, copiar, y exportar en
+  TXT / JSON / CSV vía ACTION_CREATE_DOCUMENT.
+- **4.18** — arreglado el **crash al abrir Notas en ROMs OEM** (Resources
+  #0x103029a en BLU C5L Max, Android 11): el feedback de botones se dibuja
+  100 % en código con la paleta del tema (`Ui.borderless`/`Ui.listSelector`);
+  auditoría completa de `android.R.*`.
+- **4.17** — **tema claro/oscuro en toda la app** (atributos td*), banner
+  sin flash blanco en oscuro, Herramientas rediseñadas y **Notas a
+  pantalla completa** (checklists, fijar, búsqueda, papelera, migración
+  NotesDb v2).
+- **4.16** — la app **se reabre sola tras cambiar de usuario** (lanzamiento
+  en primer plano antes de `System.exit`, estilo ProcessPhoenix) y el
+  **motor Brave se usa SIEMPRE** cuando está elegido (antes caía a
+  FilterEngine en silencio con <1,5 GB).
+- **4.15** — **cambio de usuario arreglado en el navegador**: escritura
+  síncrona (`commit()`) antes de matar el proceso y un único reinicio.
+
+versionCode 38, versionName 4.19. **224 tests JVM pasan** (0 fallos).
+
+> Novedades completas de cada versión (de la 4.19 a la 2.0.0):
+> [RELEASE_NOTES.md](RELEASE_NOTES.md). Licencias de las dependencias
+> vendidas y obligaciones del motor Brave: [TERCEROS.md](TERCEROS.md).
 
 ---
 

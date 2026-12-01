@@ -22,7 +22,6 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -62,7 +61,7 @@ import org.json.JSONObject
 import java.util.LinkedHashMap
 import java.util.Locale
 
-class BrowserActivity : Activity() {
+class BrowserActivity : Activity(), Bridge.Host {
 
     private lateinit var editUrl: AutoCompleteTextView
     private lateinit var btnVideos: Button
@@ -239,24 +238,8 @@ class BrowserActivity : Activity() {
             "onclickmega", "onclickperformance", "onclickpredictiv",
             "betteradsystem", "brasstraffic", "realsrv", "trafficstars")
 
-        private val AD_HOSTS = arrayOf(
-            "doubleclick.net", "googlesyndication.com", "google-analytics.com",
-            "googletagmanager.com", "googletagservices.com", "adservice.google",
-            "pagead2", "admob", "graph.facebook.com/act", "an.facebook.com",
-            "adnxs.com", "adsystem.com", "amazon-adsystem.com", "adcolony.com",
-            "applovin.com", "chartboost.com", "vungle.com", "unityads.unity3d.com",
-            "taboola.com", "outbrain.com", "criteo.com", "criteo.net", "pubmatic.com",
-            "rubiconproject.com", "openx.net", "smartadserver.com", "casalemedia.com",
-            "scorecardresearch.com", "quantserve.com", "quantcast.com", "moatads.com",
-            "adform.net", "adroll.com", "bidswitch.net", "sharethrough.com",
-            "teads.tv", "yieldmo.com", "indexww.com", "spotxchange.com",
-            "semanticscholar.org/ads", "zedo.com", "adblade.com", "revcontent.com",
-            "mgid.com", "propellerads.com", "popads.net", "popcash.net",
-            "exoclick.com", "exosrv.com", "trafficjunky", "adsrvr.org",
-            "crashlytics.com/ads", "app-measurement.com", "firebaseio.com/~",
-            "analytics.tiktok.com", "ads.linkedin.com", "ads-twitter.com",
-            "ads.yahoo.com", "adtechus.com", "advertising.com", "advertising.r7.com"
-        )
+        // 4.19 (rec. 4): la lista compacta AD_HOSTS vive en AdGate.kt
+        // (única consumidora: la política de bloqueo del navegador).
 
         private val READERS_JS = """
         (function(){
@@ -542,8 +525,8 @@ class BrowserActivity : Activity() {
     @Volatile private var suppressSuggest = false
     // fusible anti-sobre-bloqueo del motor (cuenta por carga de página) y
     // aviso de red caída (para no confundir "sin conexión" con un fallo de la app)
-    private var adFuseReq = 0
-    private var adFuseBlk = 0
+    // 4.19: el fusible vive en AdGate.Fuse (rec. 4: trocear BrowserActivity)
+    private val adFuse = AdGate.Fuse()
     private var offlineTold = false
     // reinicios del renderizador del WebView (presión de RAM en móviles humildes)
     private var rendererGoneCount = 0
@@ -552,38 +535,17 @@ class BrowserActivity : Activity() {
     private val blockStats = LinkedHashMap<String, Long>()
     @Volatile private var statsDirty = false
 
-    inner class Bridge(private val tabUid: Long) {
-        @JavascriptInterface
-        fun sniff(url: String, type: String, title: String) {
-            runOnUiThread { addDetected(url, type, title, tabUid) }
-        }
-
-        @JavascriptInterface
-        fun saveCreds(host: String, user: String, pass: String) {
-            runOnUiThread { offerCredSave(host, user, pass) }
-        }
-
-        @JavascriptInterface
-        fun logConsole(level: String, msg: String) {
-            com.turbodl.util.DevLog.logCon(level.ifEmpty { "log" }, msg)
-        }
-
-        /** 4.10: consulta al motor de bloqueo si una URL destino de
-         *  window.open debe bloquearse como popup. Devuelve "1"/"0"
-         *  (String porque @JavascriptInterface no acepta Boolean de
-         *  vuelta de forma fiable en todas las versiones de WebView).
-         *  Corre en el hilo de WebKit: el motor es thread-safe. */
-        @JavascriptInterface
-        fun shouldBlockPopup(pageUrl: String, reqUrl: String): String {
-            return try {
-                if (com.turbodl.engine.AdBlockEngine.activado(this@BrowserActivity) &&
-                    com.turbodl.engine.AdBlockEngine.shouldBlock(pageUrl, reqUrl, "popup")) "1" else "0"
-            } catch (e: Exception) { "0" }
-        }
+    // 4.19 (rec. 4): capacidades publicadas al puente JS (Bridge.kt).
+    // La interfaz Host explicita sustituye al acoplamiento de la inner
+    // class: el puente NO toca vistas ni estado interno, solo pide.
+    override fun androidContext(): android.content.Context = this
+    override fun onUi(block: () -> Unit) { runOnUiThread(block) }
+    override fun onMediaDetected(url: String, type: String, title: String, tabUid: Long) {
+        addDetected(url, type, title, tabUid)
     }
 
     /** Diálogo «¿Guardar inicio de sesión?» (4.0, estilo navegador). */
-    private fun offerCredSave(host: String, user: String, pass: String) {
+    override fun offerCredSave(host: String, user: String, pass: String) {
         if (host.isEmpty() || user.isEmpty() || pass.isEmpty()) return
         // 4.2 (H7): si la Activity ya se está cerrando, abrir un
         // AlertDialog lanza BadTokenException. El callback del
@@ -632,26 +594,10 @@ class BrowserActivity : Activity() {
             val c = eng.db.findCred(uid, host) ?: return
             val pass = com.turbodl.util.Secrets.decrypt(c.secret) ?: return
             if (c.username.isEmpty()) return
-            injectOn(view, fillCredsJs(c.username, pass))
+            // 4.19 (rec. 4): el JS vive en CredAutofill.kt (función pura)
+            injectOn(view, CredAutofill.fillJs(c.username, pass))
             toast("TurboDL rellenó tus credenciales guardadas")
         } catch (e: Exception) { }
-    }
-
-    private fun fillCredsJs(username: String, pass: String): String {
-        val u = org.json.JSONObject.quote(username)
-        val p = org.json.JSONObject.quote(pass)
-        return "(function(){try{" +
-            "var U=$u, P=$p;" +
-            "var f=null;var fs=document.querySelectorAll('form');" +
-            "for (var i=0;i<fs.length;i++){if(fs[i].querySelector('input[type=password]')){f=fs[i];break;}}" +
-            "if(!f)return;" +
-            "var pw=f.querySelector('input[type=password]');" +
-            "var us=f.querySelector('input[type=text],input[type=email],input[name*=user i],input[name*=mail i],input[name*=login i],input[id*=user i],input[id*=mail i]');" +
-            "function sv(el,v){if(!el)return;el.value=v;" +
-            "el.dispatchEvent(new Event('input',{bubbles:true}));" +
-            "el.dispatchEvent(new Event('change',{bubbles:true}));}" +
-            "sv(us,U);sv(pw,P);" +
-            "}catch(e){}})();"
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -1680,7 +1626,7 @@ class BrowserActivity : Activity() {
         ws.allowFileAccess = true
         ws.allowContentAccess = true
         Ui.applyUa(w, eng.sp, desktopMode)
-        w.addJavascriptInterface(Bridge(t.uid), "__tdlBridge")
+        w.addJavascriptInterface(Bridge(this, t.uid), "__tdlBridge")
         // 4.11: en modo Brave (nativo), registrar los puentes JS del motor
         // (ocultamiento de elementos + scriptlets). Sin efecto en los demás
         // modos: setupWebView se llama con el singleton no inicializado.
@@ -2281,37 +2227,35 @@ class BrowserActivity : Activity() {
      *  Las pestañas privadas no se persisten. */
     private fun persistTabs() {
         try {
-            val arr = org.json.JSONArray()
+            // 4.19 (rec. 4): la serialización vive en TabSession.kt; aquí
+            // solo se construye la instantánea (las pestañas privadas no se
+            // persisten, regla de la 4.0) y se ajusta el índice activo con
+            // el shift de las privadas que haya antes de la actual.
             var shift = 0
-            val snapshot = snapshotTabs()
+            val snaps = ArrayList<TabSession.Snap>()
             val localCur = synchronized(tabsLock) { cur }
-            for ((i, t) in snapshot.withIndex()) {
+            for ((i, t) in snapshotTabs().withIndex()) {
                 if (t.priv) { if (i < localCur) shift--; continue }
-                val o = org.json.JSONObject()
-                o.put("u", t.url)
-                o.put("t", t.title)
-                o.put("h", t.showHome)
-                arr.put(o)
+                snaps.add(TabSession.Snap(t.url, t.title, t.showHome))
             }
-            val normalCur = (localCur + shift).coerceIn(0, if (arr.length() == 0) 0 else arr.length() - 1)
-            eng.sp.edit().putString("tabsV21", arr.toString()).putInt("tabsCur", normalCur).apply()
+            val normalCur = (localCur + shift).coerceIn(0, if (snaps.isEmpty()) 0 else snaps.size - 1)
+            TabSession.save(eng.sp, snaps, normalCur)
         } catch (e: Exception) { }
     }
 
     private fun restoreTabs() {
         synchronized(tabsLock) {
             tabs.clear()
-            try {
-                val arr = org.json.JSONArray(eng.sp.getString("tabsV21", "[]") ?: "[]")
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    val t = Tab(o.optString("u", ""), o.optString("t", ""))
-                    t.showHome = o.optBoolean("h", true)
-                    tabs.add(t)
-                }
-            } catch (e: Exception) { }
+            // 4.19 (rec. 4): lectura tolerante en TabSession (JSON corrupto
+            // → lista vacía; el navegador crea una pestaña en blanco).
+            val (snaps, savedCur) = TabSession.load(eng.sp)
+            for (s in snaps) {
+                val t = Tab(s.url, s.title)
+                t.showHome = s.showHome
+                tabs.add(t)
+            }
             if (tabs.isEmpty()) tabs.add(Tab("", ""))
-            cur = eng.sp.getInt("tabsCur", 0).coerceIn(0, tabs.size - 1)
+            cur = savedCur.coerceIn(0, tabs.size - 1)
         }
         attach(tabs[cur])
         editUrl.setText(tabs[cur].url)
@@ -2925,8 +2869,7 @@ class BrowserActivity : Activity() {
             synchronized(t.blockedItems) { t.blockedItems.clear() }
             if (isActive) updateShield()
             // fusible y aviso de red se reinician en cada carga
-            adFuseReq = 0
-            adFuseBlk = 0
+            adFuse.reset()
             offlineTold = false
             if (url != null && url != "about:blank" && !t.cleared) {
                 t.url = url
@@ -3132,8 +3075,9 @@ class BrowserActivity : Activity() {
             }
             // bloqueador de anuncios: motor 100% Kotlin (EasyList + EasyPrivacy,
             // semantica EasyList); si aun no esta listo o fallo, cae a la
-            // lista compacta de hosts que existia antes. Nunca debe lanzar:
-            // try(Throwable) para que ni un Error detenga la navegacion.
+            // lista compacta de hosts que existia antes (AdGate.AD_HOSTS,
+            // rec. 4). Nunca debe lanzar: try(Throwable) para que ni un
+            // Error detenga la navegacion.
             // El FRAME PRINCIPAL nunca se bloquea: una regla que pifie la
             // pagina entera deja la pestaña en blanco (solo se filtran
             // subrecursos, como hace uBlock).
@@ -3142,24 +3086,20 @@ class BrowserActivity : Activity() {
                     val host = (request.url.host ?: "").lowercase(Locale.US)
                     var block = false
                     if (AdBlockEngine.ready()) {
-                        adFuseReq++
                         block = AdBlockEngine.shouldBlock(view?.url ?: u, u, AdBlockEngine.typeOf(u))
-                        if (block) adFuseBlk++
-                        // fusible: si el motor bloquease una proporcion anomala
-                        // (p. ej. todas las imagenes), se pausa y queda la
-                        // lista basica de hosts; la web vuelve a renderizar
-                        if (adFuseReq >= 12 && adFuseBlk * 100 > adFuseReq * 60) {
+                        // fusible (AdGate.Fuse, rec. 4): si el motor bloquease
+                        // una proporcion anomala (p. ej. todas las imagenes),
+                        // se pausa y queda la lista basica de hosts; la web
+                        // vuelve a renderizar
+                        if (adFuse.record(block)) {
                             AdBlockEngine.deshabilitarSesion()
-                            adFuseReq = 0
-                            adFuseBlk = 0
+                            adFuse.reset()
                             runOnUiThread {
                                 toast("Motor de bloqueo pausado (bloqueo anómalo); " +
                                     "se usa la lista básica")
                             }
                         }
-                    } else if (host.isNotEmpty() &&
-                        !AdBlockEngine.exempted(view?.url ?: u) &&
-                        AD_HOSTS.any { host.contains(it) }) {
+                    } else if (AdGate.hostListBlock(view?.url ?: u, host)) {
                         block = true
                     }
                     if (block) {
@@ -3311,33 +3251,18 @@ class BrowserActivity : Activity() {
 
     private var lastPopToast = 0L
 
-    private fun hostOf(u: String): String = try {
-        (java.net.URI(u).host ?: "").lowercase(Locale.US)
-    } catch (e: Exception) { "" }
+    // 4.19 (rec. 4): hostOf/baseOf/pathOf/tipoIcono extraídos a
+    // BrowserUrl.kt (funciones puras con sus propios tests); la Activity
+    // conserva delegados privados para no tocar sus ~40 puntos de llamada.
+    private fun hostOf(u: String): String = BrowserUrl.hostOf(u)
 
     /** dominio base aproximado: quita la primera etiqueta si hay subdominio
      *  (www.ejemplo.com -> ejemplo.com); el host de 2 etiquetas ya es base */
-    private fun baseOf(h: String): String {
-        val f = h.indexOf('.')
-        if (f < 0) return ""
-        val g = h.indexOf('.', f + 1)
-        return if (g < 0) h else h.substring(f + 1)
-    }
+    private fun baseOf(h: String): String = BrowserUrl.baseOf(h)
 
-    private fun pathOf(u: String): String {
-        val noQ = u.substringBefore('?').substringBefore('#')
-        return "/" + noQ.substringAfterLast('/')
-    }
+    private fun pathOf(u: String): String = BrowserUrl.pathOf(u)
 
-    private fun tipoIcono(tipo: String): String = when (tipo) {
-        "script" -> "📜"
-        "image" -> "🖼"
-        "stylesheet" -> "🎨"
-        "media" -> "🎬"
-        "document" -> "🌐"
-        "font" -> "🔤"
-        else -> "⚙"
-    }
+    private fun tipoIcono(tipo: String): String = BrowserUrl.tipoIcono(tipo)
 
     /** Cuenta un bloqueo y refresca el escudo si la pestaña es la activa. */
     private fun bumpBlocked(t: Tab, line: String?) {

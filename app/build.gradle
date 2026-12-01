@@ -20,6 +20,9 @@ android {
         targetSdk 34
         versionCode 38
         versionName "4.19"
+        // 4.19 (rec. 9): runner de los tests instrumentados (SmokeTest):
+        // ./gradlew connectedDebugAndroidTest
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -75,6 +78,17 @@ android {
             includeAndroidResources = true
             returnDefaultValues = true
         }
+        // 4.19 (rec. 4/verificación): reenvío OPCIONAL del directorio de
+        // jars android-all pre-descargados al JVM de los tests. Solo se
+        // activa si se pasa -Drobolectric.dependency.dir=... (o la env
+        // ROBOLECTRIC_DEPS) — entornos SIN salida a repo1.maven.org.
+        // Sin la propiedad no se toca nada: Robolectric resuelve por
+        // Maven como siempre.
+        unitTests.all {
+            def roboDeps = System.getProperty('robolectric.dependency.dir',
+                System.getenv('ROBOLECTRIC_DEPS') ?: '')
+            if (roboDeps != '') systemProperty 'robolectric.dependency.dir', roboDeps
+        }
     }
 
     applicationVariants.all { variant ->
@@ -125,4 +139,10 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.13'
     testImplementation 'androidx.test:core:1.6.1'
     testImplementation 'androidx.test.ext:junit:1.2.1'
+    // 4.19 (rec. 9): tests instrumentados de humo (bóveda con AndroidKeyStore
+    // real, arranque de MainActivity, motor Kotlin con EasyList real). Se
+    // ejecutan en dispositivo/emulador: ./gradlew connectedDebugAndroidTest
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
 }

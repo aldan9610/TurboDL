@@ -30,7 +30,8 @@
 -keep class com.turbodl.model.** { *; }
 
 # --- interfaz JS del navegador ---
--keepclassmembers class com.turbodl.ui.BrowserActivity$Bridge {
+# 4.19 (rec. 4): Bridge pasó de inner class de BrowserActivity a clase top-level
+-keepclassmembers class com.turbodl.ui.Bridge {
     public *;
 }
 

@@ -1,0 +1,55 @@
+# 4.19 (rec. 8 del análisis): Dependabot — PRs automáticos de dependencias.
+#
+# TurboDL no usa Google Play: TODA la superficie de dependencias runtime va
+# vendida en app/libs o se resuelve por Gradle; Dependabot vigila las
+# resueltas por Gradle (la línea de arriba es la que puede recibir CVEs).
+#
+# Cadencia SEMANAL (lunes) en un único PR por ecosistema/grupo para no
+# inundar el repo (config de la 4.19, rec. 8):
+#   · androidx (media3, webkit, work, test)
+#   · jetbrains (coroutines, serialization)
+#   · testing (junit, robolectric, espresso, runner)
+#
+# Fuera de alcance de Dependabot (revisión TRIMESTRAL manual, ver
+# docs/FIRMA_Y_ACTUALIZACION.md § mantenimimiento):
+#   · app/libs (AARs/jars vendidos: jlibtorrent, ad-filter/adblock-client,
+#     isoparser, jsoup, slf4j, muxer, aspectjrt) — Dependabot no los ve;
+#   · targetSdk/compileSdk (bump manual con pruebas reales);
+#   · las listas de filtros (las actualiza el motor en el dispositivo);
+#   · el fork Brave reaver961025/AdblockAndroid (VENDIDO: actualizar = re-
+#     vender la AAR; también exige publicar el fuente por su LGPL-2.1,
+#     ver TERCEROS.md § 4).
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    target-branch: "main"
+    open-pull-requests-limit: 5
+    groups:
+      androidx:
+        patterns:
+          - "androidx.*"
+      jetbrains:
+        patterns:
+          - "org.jetbrains.*"
+      testing:
+        patterns:
+          - "junit*"
+          - "org.robolectric*"
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
