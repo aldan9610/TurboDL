@@ -1,6 +1,6 @@
 # TurboDL
 
-[![Release](https://img.shields.io/badge/release-4.19-blue)](../../releases)
+[![Release](https://img.shields.io/badge/release-4.19.1-blue)](../../releases)
 [![API](https://img.shields.io/badge/API-26%2B-blueviolet)](https://android-arsenal.com/api?level=26)
 [![Licencia](https://img.shields.io/badge/licencia-propietaria-red)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-224%20JVM-brightgreen)](#compilar)
@@ -29,8 +29,13 @@ auto-actualizador de la app avisa de versiones nuevas; misma firma en todas
 las versiones desde la 4.2.4, se actualiza sin desinstalar). Espejo en
 [Codeberg](https://codeberg.org/seguridad-social/TurboDL).
 
-## Novedades 4.15 – 4.19
+## Novedades 4.15 – 4.19.1
 
+- **4.19.1** — endurecimiento y transparencia (sin funciones nuevas):
+  HTTPS obligatorio para el actualizador y las listas de filtros
+  (networkSecurityConfig), navegador troceado en 5 clases + 32 tests
+  (suite: 224), TERCEROS.md con licencias verificadas, Dependabot,
+  smoke tests instrumentados y política de firma por escrito.
 - **4.19** — vista propia del **registro de fallos** (CrashLogActivity):
   texto monoespaciado seleccionable con resumen, copiar, y exportar en
   TXT / JSON / CSV vía ACTION_CREATE_DOCUMENT.

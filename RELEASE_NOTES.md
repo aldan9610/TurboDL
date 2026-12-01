@@ -1,3 +1,101 @@
+# TurboDL 4.19.1 — Notas de la versión
+
+Fecha: 2026-12-01
+
+Versión de **endurecimiento y transparencia**: no hay funciones nuevas ni
+cambios de interfaz. Son los frutos de la auditoría interna de la 4.19 —
+seguridad de red, mantenibilidad del código, cumplimiento de licencias y
+documentos públicos. Misma firma de siempre: se actualiza sin desinstalar
+encima de cualquier versión ≥ 4.2.4 (versionCode 39 > 38, el
+auto-actualizador la oferta solo).
+
+## 1. HTTPS obligatorio para lo que la app contacta por detrás del usuario
+
+TurboDL es un gestor de descargas: acepta URLs **HTTP arbitrarias que TÚ
+pegas**, y eso no cambia (una descarga HTTP tuya sigue funcionando igual).
+Lo que cambia es el tráfico que la app genera **sin que tú lo pidas**. Con
+`network_security_config.xml` (nuevo recurso XML declarado en el manifest),
+estos hosts quedan **obligados a HTTPS y solo confían en las CAs del
+sistema**:
+
+- `api.github.com`, `github.com`, `objects.githubusercontent.com` —
+  comprobación y descarga de actualizaciones.
+- `raw.githubusercontent.com`, `easylist.to`, `filters.adtidy.org`,
+  `easylist-downloads.adblockplus.org`, `fanboy.co.nz` — las listas de
+  filtros (StevenBlack, EasyList/EasyPrivacy, AdGuard Annoyances, Fanboy).
+- `codeberg.org` — espejo del proyecto.
+
+Consecuencia práctica: un atacante en tu red (Wi-Fi abierto, MITM) ya no
+puede degradar esas conexiones a HTTP para servirte **una lista de filtros
+manipulada o un APK falso de "actualización"**. Y los certificados
+instalados a mano por el usuario (proxies de inspección tipo mitmproxy o
+Charles) dejan de ser válidos dentro de TurboDL — exactamente el
+comportamiento por defecto de cualquier app moderna desde Android 7, aquí
+explícito y con las excepciones por dominio documentadas en el propio XML.
+
+## 2. El navegador deja de ser un monolito
+
+`BrowserActivity` acumulaba ~5.500 líneas (30 % del código de la app).
+Sin cambiar ni una línea de comportamiento, se extrajeron las piezas que
+vivían encajadas dentro de ella como clases independientes y testeables:
+
+- **`Bridge`** — el puente `@JavascriptInterface` (antes inner class; las
+  reglas de proguard se actualizaron para seguir conservándolo en release).
+- **`AdGate`** — la puerta de decisión del bloqueo por pestaña (motor
+  activo, escudo, listas).
+- **`TabSession`** — persistencia y restauración de pestañas.
+- **`CredAutofill`** — autorelleno de credenciales de la bóveda.
+- **`BrowserUrl`** — normalización de URLs (búsqueda vs. navegación,
+  esquemas thunder:// flashget:// qqdl://).
+
+Cada una con su test: **32 tests nuevos** (`AdGateTest`, `TabSessionTest`,
+`CredAutofillTest`, `BrowserUrlTest`). La suite JVM pasa de 192 a **224
+tests, todos en verde**.
+
+## 3. Licencias al día: TERCEROS.md
+
+Inventario completo del código de terceros que entra en el APK, con
+versión, licencia y fuente **verificadas leyendo el `pom.properties` de
+cada jar vendido** (no de documentación externa): jlibtorrent 1.2.0.18
+(MIT), isoparser/muxer 1.9.56 (Apache-2.0), jsoup 1.17.2 (MIT), slf4j-api
+1.7.36 (MIT), aspectjrt 1.9.7 (EPL-1.0) y el motor de bloqueo nativo de
+Brave — fork LGPL-2.1 de AdblockAndroid, con sus obligaciones de
+cumplimiento documentadas (origen, versión modificada y dónde obtener el
+código fuente del original).
+
+## 4. Tests instrumentados de humo
+
+Lo que Robolectric **no** puede cubrir ya tiene red de seguridad: `SmokeTest`
+en `app/src/androidTest/`, que corre en un dispositivo o emulador real con
+el **AndroidKeyStore real** (cifrar → guardar → leer → descifrar en la
+bóveda), el arranque real de `MainActivity` y el motor Kotlin con la
+EasyList real. Se ejecutan con `./gradlew connectedDebugAndroidTest`. Son
+humo, no exhaustivos: si alguno falla, algo esencial se rompió.
+
+## 5. Dependencias vigiladas: Dependabot
+
+`.github/dependabot.yml` configurado: revisión **semanal** (lunes) en un
+único PR por grupo (androidx, jetbrains, testing) para no inundar el repo.
+Las librerías vendidas en `app/libs/` quedan fuera del alcance automático
+de Dependabot (quedan en revisión manual trimestral, documentada en
+`docs/FIRMA_Y_ACTUALIZACION.md`).
+
+## 6. README y visibilidad del proyecto
+
+El README estaba autodescrito como "TurboDL 4.7" y "sin código nativo" —
+ambas cosas falsas desde la 4.11. Reescrito de cero: badges, tabla de
+capacidades reales y el motor Brave explicado con su licencia. Además,
+`docs/VISIBILIDAD_GITHUB.md` con los comandos exactos para la descripción
+y los topics del repo.
+
+## 7. Política de firma y actualizaciones, por escrito
+
+`docs/FIRMA_Y_ACTUALIZACION.md`: las reglas que ya se cumplen verificadas
+en el código (una sola firma para todas las distribuciones, versionCode
+monótono — el actualizador compara versionCode, nunca versionName),
+inventario de certificados y **runbook para el día en que la clave se vea
+comprometida**: mejor escribirlo antes de necesitarlo.
+
 # TurboDL 4.19 — Notas de la versión
 
 Fecha: 2026-11-30

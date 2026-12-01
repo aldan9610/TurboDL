@@ -18,8 +18,8 @@ android {
         // o no se cargue — el wrapper decide en tiempo de ejecución.
         minSdk 26
         targetSdk 34
-        versionCode 38
-        versionName "4.19"
+        versionCode 39
+        versionName "4.19.1"
         // 4.19 (rec. 9): runner de los tests instrumentados (SmokeTest):
         // ./gradlew connectedDebugAndroidTest
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
