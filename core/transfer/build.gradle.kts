@@ -55,7 +55,7 @@ kotlin {
             dependsOn(jvmShared)
             dependencies {
                 implementation(libs.org.json)      // org.json del framework en Android
-                implementation(libs.jlibtorrent)    // API jlibtorrent (sin nativos linux)
+                api(libs.jlibtorrent)    // API jlibtorrent (sin nativos linux): EngineHost expone SessionManager
                 api(vendado)
                 implementation(fusion)
             }

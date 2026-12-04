@@ -1,3 +1,54 @@
+# TurboDL 5.0.0 — Notas de la versión
+
+Fecha: 2026-12-04
+
+**La gran migración a Kotlin Multiplatform.** El núcleo de TurboDL se
+reestructura en módulos compartidos que compilan IGUAL para Android y para
+escritorio Linux, y con ello llega **TurboDL para escritorio** (paquete .deb
+para Ubuntu/Debian y carpeta autocontenida con runtime propio). Misma firma
+de siempre: se actualiza sin desinstalar encima de cualquier versión ≥ 4.2.4
+(versionCode 40 > 39, el auto-actualizador la oferta solo).
+
+## 1. Nueva arquitectura multi-módulo (sin cambios visibles en Android)
+
+- `:core:domain` — modelos (Task, estados), OTP (TOTP/HOTP) y esquemas de
+  enlaces (thunder/qqdl/flashget). Kotlin 2.4.21 (compilador K2).
+- `:core:common` — utilidades compartidas (registro de red/consola).
+- `:core:storage` — las dos bases (descargas y notas) con la MISMA SQL y
+  los drivers por plataforma: SQLite del framework en Android, SQLite real
+  vía JDBC en escritorio. Migraciones idénticas en ambas.
+- `:core:transfer` — los descargadores HTTP/FTP/HLS/DASH, subtítulos,
+  fusión y el limitador de velocidad: el MISMO código en móvil y escritorio.
+- `Secrets` (cifrado de la bóveda) también compartido: AndroidKeyStore en
+  Android; en escritorio, clave AES-256 en `~/.turbodl/secret.key` con
+  permisos 600 (misma práctica estándar que `~/.ssh`).
+- Toolchain: Kotlin 1.9.24 → 2.4.21, Gradle 8.7 → 8.14 (mínimo del plugin
+  multiplatform), AGP 8.5.2 sin cambios.
+
+## 2. TurboDL para escritorio (nuevo)
+
+- Gestor de descargas completo con la misma lógica que Android: HTTP con
+  reanudación y multi-conexión, FTP, HLS y DASH (con fusión de segmentos),
+  subtítulos automáticos, reintentos con espera y limitador de velocidad.
+- Notas (texto y listas de comprobación) y bóveda de credenciales con OTP,
+  todo sobre las mismas bases SQLite.
+- Datos en `~/.turbodl/` y descargas en `~/Downloads/TurboDL`.
+- **BitTorrent en escritorio: pendiente** — jlibtorrent ya no publica
+  nativos linux/x64 (jcenter muerto, repositorio de FrostWire caído); la
+  interfaz lo bloquea con aviso claro. En Android sigue al 100%.
+- El navegador integrado sigue siendo exclusivo de Android (WebView).
+
+## 3. Verificación
+
+- Suite completa en verde en cada fase de la migración: 234 tests
+  (208 de la app + 26 de los módulos compartidos, incluida la prueba
+  end-to-end del motor de escritorio contra un servidor HTTP real).
+- APK Android generado con R8 y la firma de siempre.
+- Las bases de datos y las bóvedas existentes abren sin migración
+  (esquemas idénticos; el formato de cifrado no cambia).
+
+---
+
 # TurboDL 4.19.1 — Notas de la versión
 
 Fecha: 2026-12-01
