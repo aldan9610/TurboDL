@@ -114,6 +114,7 @@ dependencies {
     implementation project(':core:domain')
     implementation project(':core:common')
     implementation project(':core:storage')
+    implementation project(':core:transfer')
     // Todas las dependencias estan VENDIDAS en app/libs (compilacion offline):
     //   jlibtorrent-1.2.0.18.aar (BitTorrent, nativos en jniLibs)
     //   isoparser-1.9.56.jar + slf4j-api-1.7.36.jar (fusion audio+video)

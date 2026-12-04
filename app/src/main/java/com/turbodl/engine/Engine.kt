@@ -27,13 +27,45 @@ import java.io.File
 import java.util.LinkedHashMap
 import java.util.concurrent.Executors
 
-class Engine(val ctx: Context) {
-    val db = openDb(ctx)
+class Engine(val ctx: Context) : EngineHost {
+    override val db = openDb(ctx)
     val sp: SharedPreferences = ctx.getSharedPreferences("cfg", Context.MODE_PRIVATE)
     val ui = Handler(Looper.getMainLooper())
-    val limiter = SpeedLimiter(0)
-    val tasks = LinkedHashMap<Long, Task>()
+    override val limiter = SpeedLimiter(0)
+    override val tasks = LinkedHashMap<Long, Task>()
     val cats = arrayOf("General", "Video", "Audio", "Imagenes", "Documentos", "Comprimidos", "Torrents")
+
+    // 5.0 (KMP F3): superficie EngineHost del motor compartido (:core:transfer)
+    override fun cacheDir(): File = ctx.cacheDir
+    override fun openInput(uri: String): java.io.InputStream? =
+        ctx.contentResolver.openInputStream(Uri.parse(uri))
+    override fun javaProxy(): java.net.Proxy? = com.turbodl.util.Proxy.javaProxy(ctx)
+    override fun javaSocket(): java.net.Socket = com.turbodl.util.Proxy.javaSocket(ctx)
+
+    // ficheros auxiliares de la tarea (subtítulos/audio) en el destino real
+    // (SAF si la tarea va a árbol de documentos, carpeta local si no)
+    override fun writeAux(t: Task, folder: String, fileName: String, mime: String, write: (Sink) -> Unit): String {
+        val treeStr = t.extra().optString("tree", "")
+        if (treeStr.isEmpty()) {
+            val f = File(t.dir, fileName)
+            if (f.exists()) f.delete()
+            FileSink(f).use(write)
+            return ""
+        }
+        val store = SafStore(ctx, Uri.parse(treeStr))
+        var doc = store.rootDocUri()
+        doc = store.ensureDir(doc, "TurboDL")
+        doc = store.ensureDir(doc, folder)
+        val fUri = store.ensureFile(doc, fileName, mime)
+        store.openSink(fUri).use(write)
+        return fUri.toString()
+    }
+
+    override fun deleteDoc(t: Task, docUri: String) {
+        val treeStr = t.extra().optString("tree", "")
+        if (treeStr.isNotEmpty()) SafStore(ctx, Uri.parse(treeStr)).delete(Uri.parse(docUri))
+        else File(docUri).delete()
+    }
 
     @Volatile var listener: (() -> Unit)? = null
     @Volatile var service: DownloadService? = null
@@ -51,7 +83,7 @@ class Engine(val ctx: Context) {
     private var safUriStr: String? = null
 
     /** Carpeta por defecto dentro del almacen de la app. */
-    val baseDir: File get() = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "TurboDL")
+    override val baseDir: File get() = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "TurboDL")
     val notifId = 42
 
     companion object {
@@ -62,7 +94,7 @@ class Engine(val ctx: Context) {
         const val ACTION_STOP = "com.turbodl.STOP"
     }
 
-    fun userAgent(): String = Profiles.uaFor(sp)
+    override fun userAgent(): String = Profiles.uaFor(sp)
 
     fun init() {
         limiter.bytesPerSec = sp.getInt("limit", 0) * 1024L
@@ -146,7 +178,7 @@ class Engine(val ctx: Context) {
         } catch (e: Exception) { false }
     }
 
-    fun catDir(cat: Int): File = File(baseDir, cats[cat.coerceIn(0, cats.size - 1)])
+    override fun catDir(cat: Int): File = File(baseDir, cats[cat.coerceIn(0, cats.size - 1)])
 
     fun maxConcurrent(): Int = sp.getInt("maxConcurrent", 2).coerceIn(1, 4)
 
@@ -171,7 +203,7 @@ class Engine(val ctx: Context) {
     } else baseDir.absolutePath
 
     /** Crea (o reutiliza) el Sink para escribir el archivo de salida. */
-    fun openSink(t: Task, fileName: String): Sink {
+    override fun openSink(t: Task, fileName: String): Sink {
         val treeStr = t.extra().optString("tree", "")
         if (treeStr.isNotEmpty()) {
             val store = SafStore(ctx, Uri.parse(treeStr))
@@ -195,7 +227,7 @@ class Engine(val ctx: Context) {
     }
 
     /** Nombre de categoria guardado en t.dir (local: ruta completa; SAF: etiqueta). */
-    fun catNameOf(dirLabel: String): String {
+    override fun catNameOf(dirLabel: String): String {
         val seg = dirLabel.substringAfterLast('/')
         return cats.firstOrNull { it.equals(seg, true) } ?: cats[0]
     }
@@ -415,7 +447,7 @@ class Engine(val ctx: Context) {
      * fresco y reanuda la descarga desde el byte ya descargado (el .part y
      * los segmentos se conservan). Estilo 1DM; auto y manual.
      */
-    fun requestLinkRefresh(t: Task, manual: Boolean = false) {
+    override fun requestLinkRefresh(t: Task, manual: Boolean) {
         val origin = t.extra().optString("origin", "")
         if (origin.isEmpty()) {
             if (manual) toast("Esta tarea no guarda página de origen")
@@ -515,7 +547,7 @@ class Engine(val ctx: Context) {
     private var sm: com.frostwire.jlibtorrent.SessionManager? = null
 
     @Synchronized
-    fun session(): com.frostwire.jlibtorrent.SessionManager {
+    override fun session(): com.frostwire.jlibtorrent.SessionManager {
         var s = sm
         if (s == null) {
             s = com.frostwire.jlibtorrent.SessionManager()
@@ -532,7 +564,7 @@ class Engine(val ctx: Context) {
 
     fun activeCount(): Int = synchronized(this) { active.size }
 
-    fun notifyChanged() {
+    override fun notifyChanged() {
         ui.post { listener?.invoke() }
     }
 

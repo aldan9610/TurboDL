@@ -16,7 +16,7 @@ import java.io.File
  * y la duracion sea correcta en el reproductor.
  * Contenido con DRM se rechaza con mensaje claro.
  */
-class DashDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
+class DashDownloader(task: Task, engine: EngineHost) : Downloader(task, engine) {
 
     override fun run() {
         var sink: Sink? = null
@@ -60,7 +60,7 @@ class DashDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
             task.putExtra("sdone", 0L)
             engine.db.update(task)
 
-            val cacheDir = File(engine.ctx.cacheDir, "dash" + task.id)
+            val cacheDir = File(engine.cacheDir(), "dash" + task.id)
             cacheDir.mkdirs()
 
             // ---- pista principal (video o la unica disponible) ----
@@ -134,7 +134,7 @@ class DashDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
             engine.db.update(task)
             engine.notifyChanged()
         } finally {
-            File(engine.ctx.cacheDir, "dash" + task.id).deleteRecursively()
+            File(engine.cacheDir(), "dash" + task.id).deleteRecursively()
         }
     }
 

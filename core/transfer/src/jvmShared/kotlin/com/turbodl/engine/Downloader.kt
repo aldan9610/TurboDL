@@ -13,7 +13,7 @@ open class DlException(msg: String) : Exception(msg)
  * Base de los descargadores. Aporta utilidades HTTP con las cabeceras
  * personalizadas de la tarea (Cookie, User-Agent, Referer...).
  */
-abstract class Downloader(val task: Task, val engine: Engine) {
+abstract class Downloader(val task: Task, val engine: EngineHost) {
     @Volatile
     protected var stopped = false
 
@@ -29,7 +29,7 @@ abstract class Downloader(val task: Task, val engine: Engine) {
         // 4.5: proxy opcional (HTTP/HTTPS/SOCKS). Si está activo, se abre
         // la conexión a través de él; el Authenticator global (instalado
         // en App.onCreate) aporta user/pass para CONNECT/SOCKS5.
-        val proxy = com.turbodl.util.Proxy.javaProxy(engine.ctx)
+        val proxy = engine.javaProxy()
         val conn = (if (proxy != null) URL(url).openConnection(proxy)
                     else URL(url).openConnection()) as HttpURLConnection
         conn.connectTimeout = 20000

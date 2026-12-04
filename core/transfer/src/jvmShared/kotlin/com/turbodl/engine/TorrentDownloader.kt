@@ -1,6 +1,5 @@
 package com.turbodl.engine
 
-import android.util.Base64
 import com.frostwire.jlibtorrent.Priority
 import com.frostwire.jlibtorrent.Sha1Hash
 import com.frostwire.jlibtorrent.TorrentHandle
@@ -18,7 +17,7 @@ import java.util.Locale
  * Los torrents requieren carpeta real: si el destino es SAF se usa la
  * carpeta interna de la app y se avisa.
  */
-class TorrentDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
+class TorrentDownloader(task: Task, engine: EngineHost) : Downloader(task, engine) {
 
     companion object {
         /** Extrae el info-hash (hex) de un magnet:?xt=urn:btih:... */
@@ -92,7 +91,7 @@ class TorrentDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
      * queda PAUSADO en la sesión; la tarea que usa "ih"+"tdir" lo reutiliza y
      * si el usuario cancela el diálogo hay que llamar a removeProbe.
      */
-    fun probeMetadata(engine: Engine, url: String, saveDir: File,
+    fun probeMetadata(engine: EngineHost, url: String, saveDir: File,
                       timeoutSec: Int = 45, cancelled: () -> Boolean = { false }): Meta? {
         val sm = engine.session()
         try {
@@ -133,7 +132,7 @@ class TorrentDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
     }
 
     /** Quita de la sesión el handle pausado que dejó probeMetadata. */
-    fun removeProbe(engine: Engine, hashHex: String) {
+    fun removeProbe(engine: EngineHost, hashHex: String) {
         try {
             val sm = engine.session()
             val th = sm.find(Sha1Hash(hashHex))
@@ -142,11 +141,11 @@ class TorrentDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
     }
 
     /** Versión estática de obtainTorrentFile para la sonda (sin tarea). */
-    private fun obtainTorrentFileStatic(engine: Engine, u: String): File {
+    private fun obtainTorrentFileStatic(engine: EngineHost, u: String): File {
         if (u.startsWith("content://") || u.startsWith("file://")) {
-            val src = android.net.Uri.parse(u)
-            val dst = File(engine.ctx.cacheDir, "torrent_" + System.currentTimeMillis() + ".torrent")
-            val inp = engine.ctx.contentResolver.openInputStream(src)
+            val src = u
+            val dst = File(engine.cacheDir(), "torrent_" + System.currentTimeMillis() + ".torrent")
+            val inp = engine.openInput(src)
                 ?: throw DlException("no se pudo abrir $u")
             val out = java.io.FileOutputStream(dst)
             val buf = ByteArray(32 * 1024)
@@ -159,9 +158,9 @@ class TorrentDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
             return dst
         }
         if (u.startsWith("http://") || u.startsWith("https://")) {
-            val dst = File(engine.ctx.cacheDir, "torrent_" + System.currentTimeMillis() + ".torrent")
+            val dst = File(engine.cacheDir(), "torrent_" + System.currentTimeMillis() + ".torrent")
             // 4.5: proxy opcional (HTTP/HTTPS/SOCKS).
-            val proxy = com.turbodl.util.Proxy.javaProxy(engine.ctx)
+            val proxy = engine.javaProxy()
             val conn = (if (proxy != null) java.net.URL(u).openConnection(proxy)
                         else java.net.URL(u).openConnection()) as java.net.HttpURLConnection
             conn.connectTimeout = 15000
@@ -307,9 +306,9 @@ class TorrentDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
     private fun obtainTorrentFile(): File {
         val u = task.url
         if (u.startsWith("content://") || u.startsWith("file://")) {
-            val src = android.net.Uri.parse(u)
-            val dst = File(engine.ctx.cacheDir, "torrent_" + System.currentTimeMillis() + ".torrent")
-            val inp = engine.ctx.contentResolver.openInputStream(src)
+            val src = u
+            val dst = File(engine.cacheDir(), "torrent_" + System.currentTimeMillis() + ".torrent")
+            val inp = engine.openInput(src)
                 ?: throw DlException("no se pudo abrir $u")
             val out = java.io.FileOutputStream(dst)
             val buf = ByteArray(32 * 1024)
@@ -322,7 +321,7 @@ class TorrentDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
             return dst
         }
         if (u.startsWith("http://") || u.startsWith("https://")) {
-            val dst = File(engine.ctx.cacheDir, "torrent_" + System.currentTimeMillis() + ".torrent")
+            val dst = File(engine.cacheDir(), "torrent_" + System.currentTimeMillis() + ".torrent")
             val bytes = httpGetBytes(u)
             val out = java.io.FileOutputStream(dst)
             out.write(bytes); out.close()

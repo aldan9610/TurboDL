@@ -21,11 +21,11 @@ class Probe {
 /** Enlace firmado que vencio (401/403/410): no se reintenta, se refresca. */
 class LinkExpired(msg: String) : DlException(msg)
 
-class HttpDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
+class HttpDownloader(task: Task, engine: EngineHost) : Downloader(task, engine) {
 
     companion object {
         /** Sondeo inicial: tamano, soporte de rangos y nombre real del archivo */
-        fun probe(task: Task, engine: Engine): Probe {
+        fun probe(task: Task, engine: EngineHost): Probe {
             val p = Probe()
             val dl = HttpDownloader(task, engine)
             val conn = dl.open(task.url, "bytes=0-0")

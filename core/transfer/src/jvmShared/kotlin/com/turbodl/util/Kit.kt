@@ -1,6 +1,6 @@
 package com.turbodl.util
 
-import android.webkit.MimeTypeMap
+
 import java.io.File
 import java.net.URLDecoder
 import java.util.Locale
@@ -77,7 +77,7 @@ object Kit {
 
     fun mimeOf(name: String): String {
         val ext = extOf(name)
-        val m = if (ext.isNotEmpty()) MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) else null
+        val m = if (ext.isNotEmpty()) extMimeOf(ext) else null
         return m ?: when (ext) {
             "ts" -> "video/mp2t"
             "m4s" -> "video/iso.segment"

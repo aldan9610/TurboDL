@@ -1,6 +1,6 @@
 package com.turbodl.engine
 
-import android.util.Log
+import com.turbodl.util.logW
 import com.turbodl.model.St
 import com.turbodl.model.Task
 import com.turbodl.util.Kit
@@ -23,7 +23,7 @@ object Merge {
      * reescribe la salida como MP4. `sink` debe estar cerrado.
      * @return true si la fusion tuvo exito y la salida fue reemplazada.
      */
-    fun tryMerge(engine: Engine, task: Task, sink: Sink, videoName: String, audioFile: File): Boolean {
+    fun tryMerge(engine: EngineHost, task: Task, sink: Sink, videoName: String, audioFile: File): Boolean {
         var tmpVideo: File? = null
         var tmpOut: File? = null
         var oldDocUri: String? = null
@@ -31,8 +31,8 @@ object Merge {
             // 1. obtener el video como archivo local (SAF -> copia a cache)
             val docStr = task.extra().optString("docUri", "")
             val v: File = if (docStr.isNotEmpty()) {
-                val f = File(engine.ctx.cacheDir, "merge_v_${task.id}.mp4")
-                engine.ctx.contentResolver.openInputStream(android.net.Uri.parse(docStr))?.use { inp ->
+                val f = File(engine.cacheDir(), "merge_v_${task.id}.mp4")
+                engine.openInput(docStr)?.use { inp ->
                     java.io.FileOutputStream(f).use { out -> inp.copyTo(out, 128 * 1024) }
                 } ?: return false
                 f
@@ -62,7 +62,7 @@ object Merge {
             if (combined.tracks.none { it.handler == "soun" }) return false
 
             // 3. reconstruir
-            tmpOut = File(engine.ctx.cacheDir, "merge_out_${task.id}.mp4")
+            tmpOut = File(engine.cacheDir(), "merge_out_${task.id}.mp4")
             val container = org.mp4parser.muxer.builder.DefaultMp4Builder().build(combined)
             java.io.FileOutputStream(tmpOut).use { fos ->
                 container.writeContainer(fos.channel)
@@ -89,8 +89,7 @@ object Merge {
             // 5. borrar el archivo de video original (quedo duplicado)
             try {
                 if (oldDocUri != null) {
-                    SafStore(engine.ctx, android.net.Uri.parse(task.extra().optString("tree", "")))
-                        .delete(android.net.Uri.parse(oldDocUri))
+                    engine.deleteDoc(task, oldDocUri)
                 } else if (finalName != videoName) {
                     v.parentFile?.let { File(it, videoName).delete() }
                 }
@@ -102,7 +101,7 @@ object Merge {
             task.state = St.DONE
             return true
         } catch (e: Exception) {
-            Log.w(TAG, "merge fallo: ${e.message}")
+            logW("merge fallo: ${e.message}")
             task.putExtra("note", "no se pudo combinar: ${e.message}; pistas guardadas por separado")
             return false
         } finally {
@@ -132,14 +131,14 @@ object Merge {
      * desplazarse por el (vuelven al inicio) y muestran duracion 0.
      * No recodifica: solo reorganiza cajas, costo de CPU/RAM minimo.
      */
-    fun normalize(engine: Engine, task: Task, videoName: String): Boolean {
+    fun normalize(engine: EngineHost, task: Task, videoName: String): Boolean {
         var tmpOut: File? = null
         var tmpVideo: File? = null
         try {
             val docStr = task.extra().optString("docUri", "")
             val v: File = if (docStr.isNotEmpty()) {
-                val f = File(engine.ctx.cacheDir, "norm_${task.id}.mp4")
-                engine.ctx.contentResolver.openInputStream(android.net.Uri.parse(docStr))?.use { inp ->
+                val f = File(engine.cacheDir(), "norm_${task.id}.mp4")
+                engine.openInput(docStr)?.use { inp ->
                     java.io.FileOutputStream(f).use { out -> inp.copyTo(out, 128 * 1024) }
                 } ?: return false
                 f
@@ -151,7 +150,7 @@ object Merge {
 
             val movie = org.mp4parser.muxer.container.mp4.MovieCreator.build(v.absolutePath)
             if (movie.tracks.isEmpty()) return false
-            tmpOut = File(engine.ctx.cacheDir, "norm_out_${task.id}.mp4")
+            tmpOut = File(engine.cacheDir(), "norm_out_${task.id}.mp4")
             val container = org.mp4parser.muxer.builder.DefaultMp4Builder().build(movie)
             java.io.FileOutputStream(tmpOut).use { fos ->
                 container.writeContainer(fos.channel)
@@ -173,7 +172,7 @@ object Merge {
             task.putExtra("note", "optimizado para reproducción (índice de búsqueda reconstruido)")
             return true
         } catch (e: Exception) {
-            Log.w(TAG, "normalize fallo: ${e.message}")
+            logW("normalize fallo: ${e.message}")
             task.putExtra("note", "no se pudo reconstruir el índice: ${e.message}")
             return false
         } finally {
@@ -189,12 +188,12 @@ object Merge {
      * inicio) y un tamano razonable; deja la verificacion en "ok"/"note".
      * Lee solo la cabecera: costo nulo incluso en equipos modestos.
      */
-    fun validate(engine: Engine, task: Task) {
+    fun validate(engine: EngineHost, task: Task) {
         try {
             val docStr = task.extra().optString("docUri", "")
             var head = ByteArray(64 * 1024)
             if (docStr.isNotEmpty()) {
-                engine.ctx.contentResolver.openInputStream(android.net.Uri.parse(docStr))?.use {
+                engine.openInput(docStr)?.use {
                     val n = it.read(head)
                     if (n >= 0) head = head.copyOf(n)
                 } ?: return
@@ -233,14 +232,14 @@ object Merge {
      * original; la nueva tarea aparece como completada en la lista.
      * @return nombre del archivo creado o null.
      */
-    fun extractAudio(engine: Engine, task: Task): String? {
+    fun extractAudio(engine: EngineHost, task: Task): String? {
         var tmpOut: File? = null
         var tmpSrc: File? = null
         try {
             val docStr = task.extra().optString("docUri", "")
             val src: File = if (docStr.isNotEmpty()) {
-                val f = File(engine.ctx.cacheDir, "aud_${task.id}.mp4")
-                engine.ctx.contentResolver.openInputStream(android.net.Uri.parse(docStr))?.use { inp ->
+                val f = File(engine.cacheDir(), "aud_${task.id}.mp4")
+                engine.openInput(docStr)?.use { inp ->
                     FileOutputStream(f).use { out -> inp.copyTo(out, 128 * 1024) }
                 } ?: return null
                 f
@@ -255,7 +254,7 @@ object Merge {
             for (t in mv.tracks) if (t.handler == "soun") audio.addTrack(t)
             if (audio.tracks.isEmpty()) return null
 
-            tmpOut = File(engine.ctx.cacheDir, "aud_out_${task.id}.m4a")
+            tmpOut = File(engine.cacheDir(), "aud_out_${task.id}.m4a")
             val container = org.mp4parser.muxer.builder.DefaultMp4Builder().build(audio)
             FileOutputStream(tmpOut).use { fos -> container.writeContainer(fos.channel) }
 
@@ -263,28 +262,16 @@ object Merge {
             val base = task.fileName.removeSuffix(".mp4").removeSuffix(".MP4")
             val outName = "$base (audio).m4a"
             val mime = Kit.mimeOf(outName)
-            var docUriOut = ""
-            if (docStr.isNotEmpty()) {
-                val store = SafStore(engine.ctx, android.net.Uri.parse(task.extra().optString("tree", "")))
-                var doc = store.rootDocUri()
-                doc = store.ensureDir(doc, "TurboDL")
-                doc = store.ensureDir(doc, "Audio")
-                val fUri = store.ensureFile(doc, outName, mime)
-                store.openSink(fUri).use { out ->
-                    FileInputStream(tmpOut).use { fis ->
-                        val buf = ByteArray(128 * 1024)
-                        while (true) {
-                            val n = fis.read(buf)
-                            if (n < 0) break
-                            out.append(buf, n)
-                        }
+            // 5.0 (KMP F3): SAF o carpeta local, según el destino de la tarea
+            val docUriOut = engine.writeAux(task, "Audio", outName, mime) { out ->
+                FileInputStream(tmpOut).use { fis ->
+                    val buf = ByteArray(128 * 1024)
+                    while (true) {
+                        val n = fis.read(buf)
+                        if (n < 0) break
+                        out.append(buf, n)
                     }
                 }
-                docUriOut = fUri.toString()
-            } else {
-                val outF = File(File(task.dir), outName)
-                if (outF.exists()) outF.delete()
-                tmpOut.copyTo(outF, true, 128 * 1024)
             }
 
             // registrar como tarea completada propia
@@ -308,7 +295,7 @@ object Merge {
             engine.notifyChanged()
             return outName
         } catch (e: Exception) {
-            Log.w(TAG, "extractAudio fallo: ${e.message}")
+            logW("extractAudio fallo: ${e.message}")
             return null
         } finally {
             if (task.extra().optString("docUri", "").isNotEmpty()) tmpSrc?.delete()

@@ -16,7 +16,7 @@ import javax.net.ssl.SSLSocketFactory
  * Cliente FTP/FTPS minimo: descarga de un archivo con reanudacion (REST).
  * FTPS explicito (AUTH TLS) para esquema ftps://
  */
-class FtpDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
+class FtpDownloader(task: Task, engine: EngineHost) : Downloader(task, engine) {
 
     private lateinit var ctl: Socket
     private lateinit var reader: BufferedReader
@@ -40,7 +40,7 @@ class FtpDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
             // 4.5: si hay un proxy SOCKS activo, el socket de control se
             // abre a través de él (FTP solo admite SOCKS, no HTTP-proxy:
             // HTTP CONNECT no encaja con FTP de control+datos).
-            ctl = com.turbodl.util.Proxy.javaSocket(engine.ctx)
+            ctl = engine.javaSocket()
             ctl.connect(InetSocketAddress(host, port), 20000)
             reader = BufferedReader(InputStreamReader(ctl.getInputStream(), "UTF-8"))
 
@@ -83,7 +83,7 @@ class FtpDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
                 send("PASV")
                 val pr = expect(227)
                 val dp = parsePasv(pr.second)
-                val data = com.turbodl.util.Proxy.javaSocket(engine.ctx)
+                val data = engine.javaSocket()
                 data.connect(InetSocketAddress(dp.first, dp.second), 20000)
                 if (ftps) {
                     val sf2 = SSLSocketFactory.getDefault() as SSLSocketFactory

@@ -24,11 +24,11 @@ object Subs {
      * video (carpeta local o arbol SAF de la tarea). Devuelve una nota para
      * el extra "note" (cadena vacia si no hay nada que contar).
      */
-    fun tryDownload(engine: Engine, task: Task, hlsSubsUrl: String, dashRep: Mpd.Rep?, mpdUrl: String): String {
+    fun tryDownload(engine: EngineHost, task: Task, hlsSubsUrl: String, dashRep: Mpd.Rep?, mpdUrl: String): String {
         return try {
             val text: String? = when {
-                hlsSubsUrl.isNotEmpty() -> fromHls(task, hlsSubsUrl)
-                dashRep != null -> fromDash(task, dashRep, mpdUrl)
+                hlsSubsUrl.isNotEmpty() -> fromHls(engine, task, hlsSubsUrl)
+                dashRep != null -> fromDash(engine, task, dashRep, mpdUrl)
                 else -> return ""
             }
             if (text == null) return "subtítulos: formato no concatenable (wvtt en MP4)"
@@ -37,33 +37,15 @@ object Subs {
             val base = task.fileName.substringBeforeLast('.')
             val outName = "$base.vtt"
             val data = text.toByteArray(Charsets.UTF_8)
-            val docStr = task.extra().optString("docUri", "")
-            if (docStr.isNotEmpty()) {
-                val store = SafStore(engine.ctx, android.net.Uri.parse(task.extra().optString("tree", "")))
-                var doc = store.rootDocUri()
-                doc = store.ensureDir(doc, "TurboDL")
-                doc = store.ensureDir(doc, engine.catNameOf(task.dir))
-                val fUri = store.ensureFile(doc, outName, "text/vtt")
-                store.openSink(fUri).use { it.append(data, data.size) }
-                // gemelo .srt: VLC y casi todos los reproductores externos
-                // cargan automáticamente el subtítulo que se llama igual
-                val srt = vttToSrt(text)
-                if (srt.isNotBlank()) {
-                    val sData = srt.toByteArray(Charsets.UTF_8)
-                    val sUri = store.ensureFile(doc, "$base.srt", "application/x-subrip")
-                    store.openSink(sUri).use { it.append(sData, sData.size) }
-                }
-            } else {
-                val f = File(File(task.dir), outName)
-                if (f.exists()) f.delete()
-                f.writeBytes(data)
-                // gemelo .srt junto al vídeo (mismo nombre base)
-                val srt = vttToSrt(text)
-                if (srt.isNotBlank()) {
-                    val fs = File(File(task.dir), "$base.srt")
-                    if (fs.exists()) fs.delete()
-                    fs.writeText(srt, Charsets.UTF_8)
-                }
+            // 5.0 (KMP F3): SAF o carpeta local, según el destino de la tarea
+            val catFolder = engine.catNameOf(task.dir)
+            engine.writeAux(task, catFolder, outName, "text/vtt") { it.append(data, data.size) }
+            // gemelo .srt: VLC y casi todos los reproductores externos
+            // cargan automáticamente el subtítulo que se llama igual
+            val srt = vttToSrt(text)
+            if (srt.isNotBlank()) {
+                val sData = srt.toByteArray(Charsets.UTF_8)
+                engine.writeAux(task, catFolder, "$base.srt", "application/x-subrip") { it.append(sData, sData.size) }
             }
             "subtítulos guardados: $outName (+.srt)"
         } catch (e: Exception) {
@@ -106,10 +88,10 @@ object Subs {
     }
 
     /** GET de texto con las cabeceras de la tarea (UA, Referer, Cookie...). */
-    private fun getText(task: Task, url: String): String {
+    private fun getText(engine: EngineHost, task: Task, url: String): String {
         // 4.5: proxy opcional (HTTP/HTTPS/SOCKS). Usamos App.app (singleton
         // global) porque getText no recibe engine en su firma.
-        val proxy = com.turbodl.util.Proxy.javaProxy(com.turbodl.App.app)
+        val proxy = engine.javaProxy()
         val conn = (if (proxy != null) URL(url).openConnection(proxy)
                     else URL(url).openConnection()) as HttpURLConnection
         conn.connectTimeout = 15000
@@ -138,15 +120,15 @@ object Subs {
     }
 
     /** Descarga y concatena una playlist HLS de subtitulos WebVTT. */
-    private fun fromHls(task: Task, url: String): String? {
-        val p = M3u.parse(url, getText(task, url))
+    private fun fromHls(engine: EngineHost, task: Task, url: String): String? {
+        val p = M3u.parse(url, getText(engine, task, url))
         val mediaUrl = if (p.master && p.variants.isNotEmpty()) p.variants[0].url else url
-        val list = if (p.master) M3u.parse(mediaUrl, getText(task, mediaUrl)) else p
+        val list = if (p.master) M3u.parse(mediaUrl, getText(engine, task, mediaUrl)) else p
         if (list.entries.isEmpty()) return ""
         val sb = StringBuilder()
         var headerWritten = false
         for (e in list.entries) {
-            val seg = getText(task, e.uri)
+            val seg = getText(engine, task, e.uri)
             if (!headerWritten && seg.trimStart().startsWith("WEBVTT")) {
                 sb.append(seg).append("\n\n")
                 headerWritten = true
@@ -160,7 +142,7 @@ object Subs {
     }
 
     /** Descarga y concatena segmentos .vtt de una representacion DASH. */
-    private fun fromDash(task: Task, rep: Mpd.Rep, mpdUrl: String): String? {
+    private fun fromDash(engine: EngineHost, task: Task, rep: Mpd.Rep, mpdUrl: String): String? {
         val mime = rep.mimeType.lowercase()
         if (mime.contains("mp4") || mime.contains("wvtt")) return null // no concatenable
         val sb = StringBuilder()
@@ -177,18 +159,18 @@ object Subs {
             }
         }
         if (rep.initTpl != null && rep.initTpl.isNotEmpty()) {
-            try { addSegment(getText(task, abs(fill(rep.initTpl, rep)))) } catch (e: Exception) { }
+            try { addSegment(getText(engine, task, abs(fill(rep.initTpl, rep)))) } catch (e: Exception) { }
         }
         if (rep.segUrls.isNotEmpty()) {
             for (u in rep.segUrls) {
-                try { addSegment(getText(task, abs(u))) } catch (e: Exception) { }
+                try { addSegment(getText(engine, task, abs(u))) } catch (e: Exception) { }
             }
         } else if (rep.mediaTpl != null) {
             val times = rep.times
             if (times.isNotEmpty()) {
                 var t = 0L
                 for (d in times) {
-                    try { addSegment(getText(task, abs(fill(rep.mediaTpl!!, rep)
+                    try { addSegment(getText(engine, task, abs(fill(rep.mediaTpl!!, rep)
                         .replace("\$Time\$", t.toString())))) } catch (e: Exception) { }
                     t += d
                 }
@@ -197,7 +179,7 @@ object Subs {
                 var misses = 0
                 while (misses < 3) {
                     try {
-                        addSegment(getText(task, abs(fill(rep.mediaTpl!!, rep)
+                        addSegment(getText(engine, task, abs(fill(rep.mediaTpl!!, rep)
                             .replace("\$Number\$", n.toString()))))
                         misses = 0
                     } catch (e: Exception) { misses++ }

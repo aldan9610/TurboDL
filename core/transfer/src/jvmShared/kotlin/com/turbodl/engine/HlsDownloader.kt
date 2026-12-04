@@ -24,7 +24,7 @@ import javax.crypto.spec.SecretKeySpec
  * unico MP4 indexado (Merge.kt). La salida fMP4 siempre se normaliza para
  * que el reproductor pueda desplazarse.
  */
-class HlsDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
+class HlsDownloader(task: Task, engine: EngineHost) : Downloader(task, engine) {
 
     private val keys = ConcurrentHashMap<String, ByteArray>()
     private val parts = TreeMap<Long, File>()
@@ -76,7 +76,7 @@ class HlsDownloader(task: Task, engine: Engine) : Downloader(task, engine) {
             val firstIdx = if (p.entries.isNotEmpty()) p.entries[0].gidx else 0
             val skip = maxOf(resumeFrom, firstIdx)
 
-            val cacheDir = File(engine.ctx.cacheDir, "hls" + task.id)
+            val cacheDir = File(engine.cacheDir(), "hls" + task.id)
             partsDir = File(cacheDir, "parts")
             partsDir.mkdirs()
 
