@@ -1,6 +1,6 @@
 plugins {
-    id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
 }
 
 android {
@@ -82,12 +82,22 @@ android {
         // jars android-all pre-descargados al JVM de los tests. Solo se
         // activa si se pasa -Drobolectric.dependency.dir=... (o la env
         // ROBOLECTRIC_DEPS) — entornos SIN salida a repo1.maven.org.
-        // Sin la propiedad no se toca nada: Robolectric resuelve por
+        // 5.0 (KMP): además, espejo opcional para los android-all:
+        // ROBOLECTRIC_REPO_URL (p.ej. el espejo de Maven Central) evita
+        // los 429 de repo1.maven.org sin tocar el flujo por defecto.
+        // Sin las propiedades no se toca nada: Robolectric resuelve por
         // Maven como siempre.
         unitTests.all {
             def roboDeps = System.getProperty('robolectric.dependency.dir',
                 System.getenv('ROBOLECTRIC_DEPS') ?: '')
-            if (roboDeps != '') systemProperty 'robolectric.dependency.dir', roboDeps
+            def roboRepo = System.getProperty('robolectric.dependency.repo.url',
+                System.getenv('ROBOLECTRIC_REPO_URL') ?: '')
+            if (roboRepo != '') {
+                systemProperty 'robolectric.dependency.repo.url', roboRepo
+                systemProperty 'robolectric.dependency.repo.id', 'RobolectricMirror'
+            } else if (roboDeps != '') {
+                systemProperty 'robolectric.dependency.dir', roboDeps
+            }
         }
     }
 
@@ -100,21 +110,21 @@ android {
 
 dependencies {
     // Todas las dependencias estan VENDIDAS en app/libs (compilacion offline):
-    //   kotlin-stdlib-1.9.24.jar / jlibtorrent-1.2.0.18.aar (BitTorrent, nativos en jniLibs)
+    //   jlibtorrent-1.2.0.18.aar (BitTorrent, nativos en jniLibs)
     //   isoparser-1.9.56.jar + slf4j-api-1.7.36.jar (fusion audio+video)
     //   jsoup-1.17.2.jar (exportacion Markdown 4.0)
     implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
     // media3/ExoPlayer (reproductor de video 4.0): resuelto por Gradle
-    implementation 'androidx.media3:media3-exoplayer:1.3.1'
-    implementation 'androidx.media3:media3-exoplayer-hls:1.3.1'
-    implementation 'androidx.media3:media3-exoplayer-dash:1.3.1'
-    implementation 'androidx.media3:media3-ui:1.3.1'
+    implementation libs.media3.exoplayer
+    implementation libs.media3.exoplayer.hls
+    implementation libs.media3.exoplayer.dash
+    implementation libs.media3.ui
     // 4.5: androidx.webkit para ProxyController.setProxyOverride — la API
     // oficial (Android 9+ con WebView actualizable) para enrutar TODA la
     // carga del WebView (página + subrecursos) por un proxy HTTP/HTTPS/SOCKS.
     // minSdk 26 sigue: setProxyOverride se ignora en <9, donde el proxy del
     // navegador es el del sistema (sin proxy propio) — documentado en UI.
-    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation libs.androidx.webkit
     // 4.11: motor de bloqueo nativo Brave (AdblockAndroid, fork
     // reaver961025/AdblockAndroid v2.0.0, LGPL-2.1). Las dos AARs del
     // motor (ad-filter + adblock-client, con libadblock-client.so para
@@ -123,26 +133,26 @@ dependencies {
     // Gradle: coroutines + serialization (estado de suscripciones),
     // WorkManager (descarga e instalación de listas), Timber (logs) y
     // HttpRequest (com.github.Edsuns, descarga HTTP de las listas).
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0'
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
-    implementation 'androidx.work:work-runtime-ktx:2.9.1'
-    implementation 'com.jakewharton.timber:timber:5.0.1'
-    implementation 'com.github.Edsuns:HttpRequest:0.2'
+    implementation libs.kotlinx.coroutines.core
+    implementation libs.kotlinx.serialization.json
+    implementation libs.androidx.work.runtime.ktx
+    implementation libs.timber
+    implementation libs.http.request
     // El usuario elige el motor en Ajustes → Navegador → Motor de
     // bloqueo: Brave (nativo, default), FilterEngine (Kotlin) o Solo
     // hosts. Fallback automático a FilterEngine si el motor nativo
     // falla o el dispositivo tiene < 1,5 GB de RAM.
     // JUnit solo para los tests JVM del motor de bloqueo (no entra en el APK)
-    testImplementation 'junit:junit:4.13.2'
+    testImplementation libs.junit
     // 4.3: Robolectric para tests JVM que tocan SQLite (NotesDb) sin
     // dispositivo físico. Sólo testImplementation: no entra en el APK.
-    testImplementation 'org.robolectric:robolectric:4.13'
-    testImplementation 'androidx.test:core:1.6.1'
-    testImplementation 'androidx.test.ext:junit:1.2.1'
+    testImplementation libs.robolectric
+    testImplementation libs.androidx.test.core
+    testImplementation libs.androidx.test.ext.junit
     // 4.19 (rec. 9): tests instrumentados de humo (bóveda con AndroidKeyStore
     // real, arranque de MainActivity, motor Kotlin con EasyList real). Se
     // ejecutan en dispositivo/emulador: ./gradlew connectedDebugAndroidTest
-    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
-    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.espresso.core
+    androidTestImplementation libs.androidx.test.runner
 }

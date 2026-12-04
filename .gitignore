@@ -16,3 +16,6 @@ Thumbs.db
 *.keystore
 *.jks
 !app/turbo.keystore
+
+# 5.0 (KMP F0): sesion dir del Kotlin Gradle Plugin 2.x
+.kotlin/
