@@ -40,8 +40,8 @@ de siempre: se actualiza sin desinstalar encima de cualquier versión ≥ 4.2.4
 
 ## 3. Verificación
 
-- Suite completa en verde en cada fase de la migración: 234 tests
-  (208 de la app + 26 de los módulos compartidos, incluida la prueba
+- Suite completa en verde en cada fase de la migración: 235 tests
+  (208 de la app + 27 de los módulos compartidos, incluida la prueba
   end-to-end del motor de escritorio contra un servidor HTTP real).
 - APK Android generado con R8 y la firma de siempre.
 - Las bases de datos y las bóvedas existentes abren sin migración
