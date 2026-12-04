@@ -1,6 +1,6 @@
 package com.turbodl.util
 
-import android.util.Base64
+import java.util.Base64
 import java.util.Locale
 
 /**
@@ -9,8 +9,23 @@ import java.util.Locale
  *  flashget:// -> Base64(URL)&nombre
  *  qqdl://     -> Base64(URL)
  *  ed2k://     -> se pasa tal cual (no soportado, mensaje claro)
+ *
+ * 5.0 (KMP F1): android.util.Base64 -> java.util.Base64 (el fichero vive
+ * ahora en jvmShared, compartido por Android y escritorio). Base64.DEFAULT
+ * de Android es lenient con basura (devuelve bytes arbitrarios sin lanzar);
+ * se valida el alfabeto ANTES de decodificar para que el catch de abajo
+ * (aviso claro al usuario) sea alcanzable. Para entrada válida el resultado
+ * es idéntico (lock de comportamiento en SchemesTest).
  */
 object Schemes {
+    // mismo alfabeto que Base64.DEFAULT: estándar + espacios/newlines
+    private val B64 = Regex("^[A-Za-z0-9+/=\\s]+$")
+
+    private fun b64decode(raw: String): String {
+        if (!B64.matches(raw)) throw IllegalArgumentException("base64 invalido")
+        return String(Base64.getMimeDecoder().decode(raw), Charsets.UTF_8)
+    }
+
     fun decode(url: String): Pair<String, String> { // (url real, aviso o vacio)
         val u = url.trim()
         val low = u.lowercase(Locale.US)
@@ -18,16 +33,15 @@ object Schemes {
             when {
                 low.startsWith("thunder://") -> {
                     val raw = u.substring(10)
-                    val dec = String(Base64.decode(raw, Base64.DEFAULT), Charsets.UTF_8)
-                    dec.trim() to ""
+                    b64decode(raw).trim() to ""
                 }
                 low.startsWith("qqdl://") -> {
                     val raw = u.substring(7)
-                    String(Base64.decode(raw, Base64.DEFAULT), Charsets.UTF_8).trim() to ""
+                    b64decode(raw).trim() to ""
                 }
                 low.startsWith("flashget://") -> {
                     val raw = u.substring(11).substringBefore('&')
-                    String(Base64.decode(raw, Base64.DEFAULT), Charsets.UTF_8).trim() to ""
+                    b64decode(raw).trim() to ""
                 }
                 low.startsWith("ed2k://") -> u to "ed2k no soportado todavia en esta version"
                 else -> u to ""

@@ -109,6 +109,10 @@ android {
 }
 
 dependencies {
+    // 5.0 (KMP F1): núcleo compartido — mismas clases (paquetes sin cambio),
+    // ahora compiladas por los módulos KMP con targets Android + JVM escritorio
+    implementation project(':core:domain')
+    implementation project(':core:common')
     // Todas las dependencias estan VENDIDAS en app/libs (compilacion offline):
     //   jlibtorrent-1.2.0.18.aar (BitTorrent, nativos en jniLibs)
     //   isoparser-1.9.56.jar + slf4j-api-1.7.36.jar (fusion audio+video)

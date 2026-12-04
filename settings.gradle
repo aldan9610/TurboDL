@@ -26,3 +26,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "TurboDL"
 include(":app")
+// 5.0 (KMP F1): núcleo compartido — plan de migración a Kotlin Multiplatform
+include(":core:domain")
+include(":core:common")

@@ -1,5 +1,11 @@
 // Top-level build file
+// 5.0 (KMP F1): todos los plugins se declaran aquí con versión (apply false);
+// los subproyectos los aplican SIN versión (el jar de KGP/AGP es único y ya
+// queda en el classpath con versión conocida — sin esto, aplicar el alias con
+// versión en un subproyecto falla con "already on the classpath").
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.android.library) apply false
 }

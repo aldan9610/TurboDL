@@ -3,6 +3,7 @@
 [versions]
 agp = "8.5.2"
 kotlin = "2.4.21"
+orgjson = "20240303"
 coroutines = "1.8.0"
 serializationJson = "1.6.3"
 media3 = "1.3.1"
@@ -18,6 +19,7 @@ espresso = "3.6.1"
 androidxTestRunner = "1.6.2"
 
 [libraries]
+org-json = { group = "org.json", name = "json", version.ref = "orgjson" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
 media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
@@ -37,4 +39,6 @@ androidx-test-runner = { group = "androidx.test", name = "runner", version.ref =
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
