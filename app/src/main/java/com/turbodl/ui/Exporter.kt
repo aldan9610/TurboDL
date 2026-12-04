@@ -1,5 +1,7 @@
 package com.turbodl.ui
 
+import com.turbodl.db.NotesDb
+import com.turbodl.db.get
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
@@ -314,7 +316,7 @@ object Exporter {
                 val size = try { File(p).length() } catch (e: Exception) { 0L }
                 if (size > 0) {
                     try {
-                        com.turbodl.db.NotesDb.get(ctx)
+                        NotesDb.get(ctx)
                             .addSaved(url, title, p, size)
                     } catch (e: Exception) { }
                     cb(p)

@@ -1,5 +1,7 @@
 package com.turbodl.ui
 
+import com.turbodl.db.NotesDb
+import com.turbodl.db.get
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -4567,7 +4569,7 @@ class BrowserActivity : Activity(), Bridge.Host {
     }
 
     private fun showSavedPages() {
-        val ndb = com.turbodl.db.NotesDb.get(this)
+        val ndb = NotesDb.get(this)
         val rows = ndb.saved()
         val lay = LinearLayout(this)
         lay.orientation = LinearLayout.VERTICAL

@@ -29,7 +29,7 @@ class VaultGroupsTest {
 
     @Before
     fun setUp() {
-        db = Db(ApplicationProvider.getApplicationContext())
+        db = openDb(ApplicationProvider.getApplicationContext())
     }
 
     @Test
@@ -139,7 +139,7 @@ class VaultGroupsTest {
         raw.version = 4   // marca esquema v4 para disparar onUpgrade(4→5)
         raw.close()
 
-        val db = Db(ctx, name)
+        val db = openDb(ctx, name)
         val entradas = db.vaultAll("olduser", 0)
         assertEquals(1, entradas.size)
         assertEquals("Antigua", entradas[0].title)

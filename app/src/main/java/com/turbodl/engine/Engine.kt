@@ -12,7 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.webkit.MimeTypeMap
-import com.turbodl.db.Db
+import com.turbodl.db.openDb
 import com.turbodl.model.Kind
 import com.turbodl.model.St
 import com.turbodl.model.Task
@@ -28,7 +28,7 @@ import java.util.LinkedHashMap
 import java.util.concurrent.Executors
 
 class Engine(val ctx: Context) {
-    val db = Db(ctx)
+    val db = openDb(ctx)
     val sp: SharedPreferences = ctx.getSharedPreferences("cfg", Context.MODE_PRIVATE)
     val ui = Handler(Looper.getMainLooper())
     val limiter = SpeedLimiter(0)

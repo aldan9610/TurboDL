@@ -60,10 +60,10 @@ class JdbcDatabase(path: String, private val schema: Schema) : DatabaseDriver {
     }
 
     override fun update(table: String, row: Map<String, Any?>, where: String, args: List<String>): Int {
-        val sets = row.keys.joinToString(",") { "$k=?" }
+        val sets = row.keys.joinToString(",") { col -> "$col=?" }
         conn.prepareStatement("UPDATE $table SET $sets WHERE $where").use { ps ->
             bind(ps, row.values.toList())
-            bind(ps, args)
+            bind(ps, args, row.size)
             return ps.executeUpdate()
         }
     }
@@ -87,10 +87,11 @@ class JdbcDatabase(path: String, private val schema: Schema) : DatabaseDriver {
 
     /** Fila de valores al PreparedStatement: null, String, Int, Long,
      *  Boolean (0/1), Double, ByteArray — la misma tabla de tipos que el
-     *  actual Android usa con ContentValues. */
-    private fun bind(ps: PreparedStatement, values: List<Any?>) {
+     *  actual Android usa con ContentValues. [start] desplaza el primer
+     *  índice (update: 1..N sets, N+1.. args del WHERE). */
+    private fun bind(ps: PreparedStatement, values: List<Any?>, start: Int = 0) {
         values.forEachIndexed { idx, v ->
-            val i = idx + 1
+            val i = idx + 1 + start
             when (v) {
                 null -> ps.setNull(i, Types.VARCHAR)
                 is String -> ps.setString(i, v)

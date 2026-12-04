@@ -79,7 +79,7 @@ class JdbcStorageTest {
         val n = ndb.getNote(id)!!
         assertEquals(NotesDb.KIND_CHECK, n.kind)
         assertEquals(2, n.color)
-        assertEquals(listOf(NotesDb.CheckItem("a", true), NotesDb.CheckItem("b", false)), n.checkItems())
+        assertEquals(listOf("a" to true, "b" to false), n.checkItems().map { it.t to it.d })
         assertEquals(1 to 2, n.checkProgress())
 
         ndb.softDelete(id)
@@ -100,7 +100,7 @@ class JdbcStorageTest {
         // historial con cap de 500 (el DELETE con subquery funciona igual en JDBC)
         for (i in 1..520) db.addHistory("https://x.com/$i", "t$i")
         assertEquals(500, db.historyCount("main"))
-        assertEquals(500, db.history().size)
+        assertEquals(500, db.history(500).size)
         db.clearHistory()
         assertEquals(0, db.historyCount("main"))
 

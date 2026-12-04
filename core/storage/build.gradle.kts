@@ -3,6 +3,8 @@
 // framework y en sqlite-jdbc); lo único por plataforma es el driver:
 // androidMain envuelve SQLiteOpenHelper y jvmMain envuelve JDBC
 // (org.xerial:sqlite-jdbc, el mismo SQLite de verdad para el escritorio F5).
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.library")
@@ -11,6 +13,12 @@ plugins {
 kotlin {
     androidTarget()
     jvm() // escritorio Linux/Windows (F5): driver JDBC probado en jvmTest
+
+    // KGP 2.4 sin esto compila a bytecode 21 (JDK por defecto) y la
+    // transform Dexing de AGP 8.5 falla ("Type sort is not supported").
+    // La app compila a 1.8: los módulos se alinean con ella.
+    androidTarget { compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) } }
+    jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) } }
 
     sourceSets {
         val jvmShared by creating { dependsOn(commonMain.get()) }

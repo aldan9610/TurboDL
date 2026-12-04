@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.turbodl.db.NotesDb
+import com.turbodl.db.get
 import com.turbodl.util.Ui
 
 /**

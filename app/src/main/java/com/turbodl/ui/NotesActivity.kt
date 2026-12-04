@@ -25,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.turbodl.R
 import com.turbodl.db.NotesDb
+import com.turbodl.db.get
 import com.turbodl.util.Ui
 import java.text.DateFormat
 import java.util.Date
