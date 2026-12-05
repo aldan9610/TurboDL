@@ -1,7 +1,7 @@
 # Catálogo de versiones (F0 del plan de migración a KMP).
 # F0a: mismas versiones que la 4.19.1, solo centralizadas.
 [versions]
-agp = "8.5.2"
+agp = "9.5.3"
 kotlin = "2.4.21"
 orgjson = "20240303"
 sqliteJdbc = "3.46.1.3"
