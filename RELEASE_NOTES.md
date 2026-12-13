@@ -1,3 +1,40 @@
+# TurboDL 5.1.0 — Notas de la versión
+
+Fecha: 2026-12-05
+
+**El login con Google vuelve a funcionar en el navegador interno.** Desde
+que Google endureció su detección, iniciar sesión en cuentas de Google
+desde el navegador de TurboDL acababa en "Esta app o navegador no puede
+utilizarse de forma segura" (disallowed_useragent): el WebView del sistema
+envía la cabecera X-Requested-With con el package name de la app y expone
+huellas de webview que el flujo OAuth rechaza.
+
+## 1. Qué se hace ahora (nueva clase GoogleAuth)
+
+En cada pestaña del navegador, y SOLO para los hosts de login de Google
+(accounts.google.com y accounts.youtube.com — el resto de la navegación no
+se toca), se aplican tres medidas: cookies de terceros (el flujo de cuentas
+las necesita), supresión de la cabecera X-Requested-With vía androidx.webkit
+(REQUESTED_WITH_HEADER_ALLOW_LIST con allow-list vacía, disponible desde
+webkit 1.9) y un script shim inyectado antes del primer script de la página
+que oculta esas huellas (navigator.webdriver pasa a undefined y existe un
+window.chrome creíble con app/csi/loadTimes/runtime). Es la misma técnica
+que emplea el navegador Nora (nonbili/Nora) en su módulo nora-view;
+reimplementada con código propio para este proyecto. Los popups de OAuth
+(abrir ventana nueva) heredan las medidas al crearse como pestañas.
+
+## 2. Verificación y actualización
+
+8 tests nuevos sobre las funciones puras (host exacto vs subcadena, URLs
+sin host, protocol-relative, reglas de origen y contenido del shim); suite
+completa en verde (215 en :app y 1 en :desktop; con los módulos compartidos
+de la migración, 242 en total). versionCode 41 > 40: se actualiza sin
+desinstalar sobre cualquier versión ≥ 4.2.4 y el auto-actualizador la oferta
+solo. Los paquetes de escritorio suben a 5.1.0 con el mismo código (sin
+cambios funcionales allí: el escritorio no navega con WebView).
+
+---
+
 # TurboDL 5.0.0 — Notas de la versión
 
 Fecha: 2026-12-04

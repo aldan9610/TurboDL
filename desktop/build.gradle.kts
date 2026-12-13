@@ -40,7 +40,7 @@ compose.desktop {
             // donde haya rpmbuild.
             targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
             packageName = "TurboDL"
-            packageVersion = "5.0.0"
+            packageVersion = "5.1.0"
             description = "TurboDL — gestor de descargas para escritorio (HTTP/FTP/HLS/DASH, notas, bóveda)"
             vendor = "TurboDL"
             // los datos van a ~/.turbodl (bd, caché) y ~/Downloads/TurboDL
