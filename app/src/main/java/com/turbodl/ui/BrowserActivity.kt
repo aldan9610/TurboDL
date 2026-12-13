@@ -52,6 +52,7 @@ import com.turbodl.db.Db
 import com.turbodl.engine.AdBlockEngine
 import com.turbodl.engine.MediaProbe
 import com.turbodl.model.Kind
+import com.turbodl.util.GoogleAuth
 import com.turbodl.util.Kit
 import com.turbodl.util.Favicons
 import com.turbodl.util.HttpCache
@@ -1628,6 +1629,10 @@ class BrowserActivity : Activity(), Bridge.Host {
         ws.allowFileAccess = true
         ws.allowContentAccess = true
         Ui.applyUa(w, eng.sp, desktopMode)
+        // 5.1: login con Google dentro del navegador — cookies de terceros,
+        // sin X-Requested-With y shim de huellas SOLO en accounts.google.com
+        // y accounts.youtube.com (misma tecnica que Nora, nonbili/Nora)
+        GoogleAuth.install(w)
         w.addJavascriptInterface(Bridge(this, t.uid), "__tdlBridge")
         // 4.11: en modo Brave (nativo), registrar los puentes JS del motor
         // (ocultamiento de elementos + scriptlets). Sin efecto en los demás
