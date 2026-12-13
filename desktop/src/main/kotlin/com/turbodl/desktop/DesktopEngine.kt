@@ -34,6 +34,9 @@ import java.util.concurrent.Executors
  */
 class DesktopEngine(private val dataDir: File) : EngineHost {
 
+    /** 5.2: directorio de datos (~/.turbodl) para el navegador (cookies CEF). */
+    fun homeDataDir(): File = dataDir
+
     override val db: Db = openDesktopDb(File(dataDir, "turbodl.db").absolutePath)
     val notes: NotesDb = openDesktopNotes(File(dataDir, "browser4.db").absolutePath)
 

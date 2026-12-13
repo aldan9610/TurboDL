@@ -45,23 +45,49 @@ import com.turbodl.util.Secrets
 import java.io.File
 
 /**
- * TurboDL 5.0 para escritorio (KMP F5). Mismo núcleo que Android:
- * descargas (HTTP/FTP/HLS/DASH), notas, bóveda con OTP e historial.
- * El navegador queda en Android (el WebView es de Android).
+ * TurboDL 5.2 para escritorio (KMP F5 + navegador F0-F2). Mismo núcleo que
+ * Android: descargas (HTTP/FTP/HLS/DASH), notas, bóveda con OTP, historial
+ * y DESDE 5.2 NAVEGADOR embebido (CEF/Chromium) con descargas capturadas
+ * por el propio navegador y cookies persistentes (login con Google incluido).
  */
 fun main() = application {
     val dataDir = File(System.getProperty("user.home"), ".turbodl").apply { mkdirs() }
     val engine = remember { DesktopEngine(dataDir) }
+    // 5.2: navegador de escritorio — modelo puro + motor JCEF
+    val browserModel = remember { com.turbodl.browser.BrowserModel() }
+    val jcef = remember { com.turbodl.browser.JcefEngine(engine, browserModel) }
+    val host = remember { com.turbodl.browser.BrowserHost(jcef, browserModel) }
+    // iniciar CEF en background: la app abre al instante; la pestaña
+    // Navegador muestra el progreso y se habilita cuando está listo
+    LaunchedEffect(Unit) {
+        jcef.hostRef = host
+        jcef.init(null)   // instala en ~/.turbodl/cef desde el classpath (offline)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            host.closeAll()
+            jcef.shutdown()
+        }
+    }
     Window(
-        title = "TurboDL 5.0 — gestor de descargas",
-        onCloseRequest = { engine.shutdown(); exitApplication() }
+        title = "TurboDL 5.2 — gestor de descargas y navegador",
+        onCloseRequest = {
+            host.closeAll()
+            jcef.shutdown()
+            engine.shutdown(); exitApplication()
+        }
     ) {
-        App(engine)
+        App(engine, jcef, browserModel, host)
     }
 }
 
 @Composable
-fun App(engine: DesktopEngine) {
+fun App(
+    engine: DesktopEngine,
+    jcef: com.turbodl.browser.JcefEngine,
+    browserModel: com.turbodl.browser.BrowserModel,
+    host: com.turbodl.browser.BrowserHost,
+) {
     LaunchedEffect(Unit) { engine.start() }
     var tick by remember { mutableStateOf(0) }
     DisposableEffect(engine) {
@@ -73,14 +99,16 @@ fun App(engine: DesktopEngine) {
         Column(Modifier.fillMaxSize()) {
             TabRow(selectedTabIndex = tab) {
                 Tab(tab == 0, onClick = { tab = 0 }) { Text("Descargas", Modifier.padding(12.dp)) }
-                Tab(tab == 1, onClick = { tab = 1 }) { Text("Notas", Modifier.padding(12.dp)) }
-                Tab(tab == 2, onClick = { tab = 2 }) { Text("Bóveda", Modifier.padding(12.dp)) }
-                Tab(tab == 3, onClick = { tab = 3 }) { Text("Historial", Modifier.padding(12.dp)) }
+                Tab(tab == 1, onClick = { tab = 1 }) { Text("Navegador", Modifier.padding(12.dp)) }
+                Tab(tab == 2, onClick = { tab = 2 }) { Text("Notas", Modifier.padding(12.dp)) }
+                Tab(tab == 3, onClick = { tab = 3 }) { Text("Bóveda", Modifier.padding(12.dp)) }
+                Tab(tab == 4, onClick = { tab = 4 }) { Text("Historial", Modifier.padding(12.dp)) }
             }
             when (tab) {
                 0 -> DownloadsTab(engine, tick)
-                1 -> NotesTab(engine, tick)
-                2 -> VaultTab(engine, tick)
+                1 -> com.turbodl.browser.BrowserPane(engine, jcef, browserModel, host, tick)
+                2 -> NotesTab(engine, tick)
+                3 -> VaultTab(engine, tick)
                 else -> HistoryTab(engine, tick)
             }
         }
