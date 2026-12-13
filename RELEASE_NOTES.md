@@ -1,3 +1,56 @@
+# TurboDL 5.2.0 — Notas de la versión
+
+Fecha: 2026-12-13
+
+**El navegador llega al escritorio.** Linux tiene ahora el mismo navegador
+interno que Android, con la misma UI (pestañas, omnibox con candado, mismo
+diálogo de descarga) adaptada a escritorio. Es Chromium embebido (JCEF
+152.0.6 / Chromium 152.0.7977.83) — el motor de escritorio, con soporte
+completo de sitios modernos y el login de Google funciona de serie (en
+escritorio no hay detección de webview embebido que lo bloquee).
+
+## 1. Qué trae el navegador de escritorio
+
+- Pestañas múltiples con título vivo, historial atrás/adelante y omnibox
+  con candado de seguridad (https). Barra de pestañas superior con cierre
+  individual (×) y botón + — como Android pero en estética de escritorio.
+- **Descargas capturadas**: cualquier descarga iniciada en una página
+  (Content-Disposition, enlaces directos) abre el MISMO diálogo de Android:
+  ⬇ Ahora / ⏳ Cola / Cancelar, con nombre sugerido por el servidor y
+  tamaño. Los streams m3u8/MPD ofrecen elegir calidad.
+- Popups y window.open (OAuth de login) abren como pestaña nueva en vez de
+  ventana separada.
+- enlaces magnet:/thunder:// se interceptan y van a la cola como en
+  Android (con el aviso actual de BitTorrent-no-disponible-en-escritorio).
+- Cookies y sesión persistentes en ~/.turbodl/cef: el login sobrevive
+  reinicios de la app.
+
+## 2. Instalación del motor
+
+El bundle de Chromium (~152 MB comprimido) va **embebido en el paquete**
+(deb/tar.gz): el primer arranque lo extrae a ~/.turbodl/cef **sin descargar
+nada de la red** (offline desde el día uno). Arranques siguientes usan esa
+instalación directamente. Requisitos en Linux: libgtk-3, libgl1, libnss3,
+libasound2 (las dependencias del .deb se actualizan en consecuencia).
+
+## 3. Arquitectura (para el repo)
+
+La lógica del navegador vive en `desktop/.../browser/BrowserModel.kt` como
+funciones puras (decisión URL-vs-búsqueda, intercepción magnet, historial,
+nombre de descarga propuesta) con 18 tests; `JcefEngine` puentea CEF
+(descargas → cola de TurboDL, popups → pestañas, cookies persistentes) y
+`BrowserPane` es la UI Compose. La app no toca nada de Android: mismo
+núcleo de descargas compartido.
+
+## 4. Notas de la versión de Android
+
+Sin cambios funcionales: versionCode 42 (instalable sobre cualquier
+versión ≥ 4.2.4). Los tests nuevos son de escritorio (18) sobre la
+lógica compartida del navegador. TERCEROS.md ampliado con la cadena
+Chromium/JCEF (BSD-3) y sus dependencias.
+
+---
+
 # TurboDL 5.1.0 — Notas de la versión
 
 Fecha: 2026-12-05

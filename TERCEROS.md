@@ -44,6 +44,37 @@ Solo TESTS (no entran en el APK): `junit:junit` 4.13.2 (EPL-1.0),
 `androidx.test.ext:junit` 1.2.1 (Apache-2.0), espresso/runner (Apache-2.0,
 solo androidTest, rec. 9).
 
+## 2b. Paquete de escritorio (entran en el .deb/tar.gz, 5.2)
+
+El navegador de escritorio embebe **Chromium completo** vía JCEF. Cadena
+de procedencia y licencias (verificadas en los artefactos instalados en
+`~/.turbodl/cef` tras el primer arranque):
+
+| Componente | Versión | Licencia | Fuente | Uso |
+|---|---|---|---|---|
+| `me.friwi:jcefmaven` | 152.0.6 | Apache-2.0 | github.com/jcefmaven/jcefmaven | Empaquetador/instalador offline de JCEF (extrae del classpath) |
+| `me.friwi:jcef-api` | jcef 17e805a / cef 152.0.6 | BSD-3 | bitbucket.org/chromiumembedded/java-cef (commit 17e805a) | Bindings Java de CEF |
+| `me.friwi:jcef-natives-linux-amd64` | jcef-17e805a+cef-152.0.6+chromium-152.0.7977.83 | BSD-3 | github.com/jcefmaven/jcefbuild (release 1.0.71) | Binarios nativos: Chromium 152.0.7977.83, jcef_helper, libcef.so |
+| `org.jogamp.gluegen:gluegen-rt` + `org.jogamp.jogl:jogl-all` | v2.4.0 | BSD-2 (JOGL) / BSD-3 (GlueGen) | jogamp.org | Requeridos por jcefmaven (JOGL) |
+| `com.google.code.gson:gson` | 2.11.0 | Apache-2.0 | Maven Central | build_meta.json del instalador |
+| `org.apache.commons:commons-compress` | 1.28.0 | Apache-2.0 | Maven Central | Extracción del tarball natives |
+| `commons-io:commons-io` | 2.20.0 | Apache-2.0 | Maven Central | Dependencia de compresión |
+| `org.apache.commons:commons-lang3` | 3.18.0 | Apache-2.0 | Maven Central | Dependencia de compresión |
+
+**Chromium embebido**: los binarios incluyen los avisos de licencia de
+Chromium/CEF (`LICENSE.txt`, `gluegen.LICENSE.txt`, `jogl.LICENSE.txt`
+dentro del bundle instalado). Chromium y sus dependencias internas
+(Blink, Skia, v8, FFmpeg, etc.) se distribuyen bajo BSD-3-Clause y las
+licencias de terceros de Chromium; los créditos completos están en el
+visor interno `chrome://credits` del navegador embebido. El aviso "Chromium
+powered" no es requerido pero se conserva el atributo en la UI de "Acerca
+de" del navegador de la app.
+
+**Nota de tamaño**: el bundle de natives pesa ~152 MB comprimido; se
+extrae al directorio de datos del usuario (`~/.turbodl/cef`) en el primer
+arranque y NO se redistribuye descomprimido dentro del paquete (el jar
+va embebido y se extrae offline, sin descargas de red).
+
 ## 3. Motor de bloqueo nativo Brave — obligaciones LGPL-2.1
 
 `ad-filter-release.aar` y `adblock-client-release.aar` son un **fork

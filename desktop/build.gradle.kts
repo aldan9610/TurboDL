@@ -28,6 +28,11 @@ dependencies {
     implementation(project(":core:common"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
+    // 5.2 (F1): navegador de escritorio — JCEF (Chromium embebido) vía
+    // jcefmaven; el jar de natives linux-amd64 entra en el classpath para
+    // extraerlo OFFLINE (nunca descarga en runtime).
+    implementation(libs.jcefmaven)
+    implementation("me.friwi:jcef-natives-linux-amd64:jcef-17e805a+cef-152.0.6+g708dc14+chromium-152.0.7977.83")
     testImplementation(libs.junit)
 }
 
@@ -40,8 +45,8 @@ compose.desktop {
             // donde haya rpmbuild.
             targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
             packageName = "TurboDL"
-            packageVersion = "5.1.0"
-            description = "TurboDL — gestor de descargas para escritorio (HTTP/FTP/HLS/DASH, notas, bóveda)"
+            packageVersion = "5.2.0"
+            description = "TurboDL — gestor de descargas y navegador para escritorio (HTTP/FTP/HLS/DASH, notas, bóveda)"
             vendor = "TurboDL"
             // los datos van a ~/.turbodl (bd, caché) y ~/Downloads/TurboDL
             linux {
@@ -52,6 +57,15 @@ compose.desktop {
                 menuGroup = "Network"
                 dirChooser = true
             }
+
+            // 5.2: módulos del runtime empaquetado — java.sql (JDBC SQLite,
+            // el motor de bd), jdk.unsupported (sun.misc: JOGL/CEF nativo),
+            // java.management; jpackage por defecto recorta demasiado y la
+            // app moría con NoClassDefFoundError: java/sql/DriverManager.
+            modules("java.sql", "jdk.unsupported", "java.management")
+
+            // 5.2: CEF en modo windowed accede a internals de sun.awt (JDK16+)
+            jvmArgs("--add-opens", "java.desktop/sun.awt=ALL-UNNAMED")
         }
     }
 }
