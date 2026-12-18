@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- diálogo Añadir descarga (5.3: rediseño con el lenguaje del
+     navegador) — URL en primer plano con pill de acento (mismo peso
+     visual que el omnibox), etiquetas en tdText2, campo con fondo
+     input_bg y botón Pegar borderless. El fondo del EditText se teñe
+     por tema desde MainActivity (los drawables de shape no pueden usar
+     ?attr de tema con seguridad en todos los niveles de API). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -19,9 +25,13 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:background="@drawable/input_bg"
                 android:hint="URL, magnet, m3u8, mpd, thunder://..."
                 android:inputType="textUri|textMultiLine"
                 android:minLines="2"
+                android:padding="10dp"
+                android:textColor="?attr/tdText"
+                android:textColorHint="?attr/tdText3"
                 android:textSize="13sp" />
 
             <Button
@@ -29,26 +39,36 @@
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pegar" />
+                android:layout_marginLeft="6dp"
+                android:text="Pegar"
+                android:textColor="?attr/tdText"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <EditText
             android:id="@+id/editName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Nombre de archivo (opcional)" />
+            android:layout_marginTop="8dp"
+            android:background="@drawable/input_bg"
+            android:hint="Nombre de archivo (opcional)"
+            android:padding="10dp"
+            android:textColor="?attr/tdText"
+            android:textColorHint="?attr/tdText3" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tipo:" />
+                android:text="Tipo:"
+                android:textColor="?attr/tdText2"
+                android:textSize="13sp" />
 
             <Spinner
                 android:id="@+id/spinKind"
@@ -67,7 +87,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Categoría:" />
+                android:text="Categoría:"
+                android:textColor="?attr/tdText2"
+                android:textSize="13sp" />
 
             <Spinner
                 android:id="@+id/spinCat"
@@ -87,7 +109,9 @@
                 android:id="@+id/txtConns"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Conexiones: 4" />
+                android:text="Conexiones: 4"
+                android:textColor="?attr/tdText2"
+                android:textSize="13sp" />
 
             <SeekBar
                 android:id="@+id/seekConns"
@@ -104,15 +128,21 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:checked="true"
-            android:text="Añadir a la cola (desmarcar para descargar ya)" />
+            android:text="Añadir a la cola (desmarcar para descargar ya)"
+            android:textColor="?attr/tdText2"
+            android:textSize="13sp" />
 
         <EditText
             android:id="@+id/editHeaders"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:background="@drawable/input_bg"
             android:hint="Cabeceras HTTP extra (opcional, una por línea: Nombre: valor)"
             android:minLines="2"
+            android:padding="10dp"
+            android:textColor="?attr/tdText"
+            android:textColorHint="?attr/tdText3"
             android:textSize="12sp" />
 
         <TextView

@@ -237,7 +237,11 @@ class NotesActivity : Activity() {
         fab.text = "+"
         fab.textSize = 26f
         fab.setTextColor(Color.WHITE)
-        fab.background = getDrawable(R.drawable.fab_bg)
+        fab.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = dp(28).toFloat()
+            setColor(Ui.orange(this@NotesActivity))
+        }
         fab.stateListAnimator = null
         fab.elevation = dp(6).toFloat()
         fab.contentDescription = "Nueva nota"

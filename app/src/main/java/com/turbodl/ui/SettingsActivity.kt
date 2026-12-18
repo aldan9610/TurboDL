@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -36,6 +37,7 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
+        root.setBackgroundColor(Ui.bg(this))
         val scroll = ScrollView(this)
         scroll.addView(root)
         setContentView(scroll)
@@ -53,6 +55,10 @@ class SettingsActivity : Activity() {
     private fun buildUi() {
         root.removeAllViews()
         root.setPadding(0, 0, 0, 40)
+        // 5.3: barra superior plana igual que el navegador (‹ + título +
+        //     subtítulo), en tdBar con divisores — antes la pantalla era una
+        //     lista suelta sin cabecera visual
+        topBar("Ajustes", "Configuración de TurboDL")
         header("Descargas")
         row("📁 Carpeta de descarga", destText()) { pickFolder() }
         row("⏳ Descargas simultáneas", "${eng.maxConcurrent()}") { pickMaxConcurrent() }
@@ -160,12 +166,52 @@ class SettingsActivity : Activity() {
         else -> "cargando motor…"
     }
 
+    /** Cabecera de pantalla (5.3): barra plana estilo navegador con volver,
+     *  título y subtítulo. La usan Ajustes y Herramientas. */
+    private fun topBar(title: String, sub: String) {
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.gravity = android.view.Gravity.CENTER_VERTICAL
+        bar.setBackgroundColor(Ui.bar(this))
+        bar.setPadding(0, 0, 0, 0)
+        val back = Button(this)
+        back.text = "‹"
+        back.textSize = 22f
+        back.setTextColor(Ui.text(this))
+        back.background = Ui.borderless(this)
+        back.minWidth = dp(52)
+        back.contentDescription = "Volver"
+        back.setOnClickListener { finish() }
+        bar.addView(back, LinearLayout.LayoutParams(dp(52), dp(52)))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        val t1 = TextView(this)
+        t1.text = title
+        t1.textSize = 17f
+        t1.setTypeface(t1.typeface, android.graphics.Typeface.BOLD)
+        t1.setTextColor(Ui.text(this))
+        col.addView(t1)
+        val t2 = TextView(this)
+        t2.text = sub
+        t2.textSize = 11f
+        t2.setTextColor(Ui.text2(this))
+        col.addView(t2)
+        bar.addView(col, LinearLayout.LayoutParams(
+            0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(bar)
+        val div = android.view.View(this)
+        div.setBackgroundColor(Ui.divider(this))
+        root.addView(div, LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+    }
+
     private fun header(t: String) {
         val h = TextView(this)
         h.text = t
         h.textSize = 13f
         h.setTypeface(h.typeface, android.graphics.Typeface.BOLD)
-        h.setTextColor(if (Ui.isDark(this)) 0xFFFF8F00.toInt() else 0xFFE65100.toInt())
+        // 5.3: naranja del navegador (tdAccent) en vez de literales
+        h.setTextColor(Ui.orange(this))
         h.setPadding(40, 30, 40, 6)
         root.addView(h)
     }
@@ -176,6 +222,7 @@ class SettingsActivity : Activity() {
         v.setPadding(50, 22, 50, 22)
         v.background = Ui.listSelector(this)
         val t1 = TextView(this); t1.text = title; t1.textSize = 15f
+        t1.setTextColor(Ui.text(this))
         v.addView(t1)
         if (sub.isNotEmpty()) {
             val t2 = TextView(this); t2.text = sub; t2.textSize = 12f

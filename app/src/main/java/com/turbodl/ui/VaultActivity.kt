@@ -83,15 +83,15 @@ class VaultActivity : Activity() {
     private val eng get() = App.app.engine
 
     // ---------- paleta según tema (claro/oscuro/AMOLED) ----------
+    // 5.3: unificada con la de toda la app — resuelve los atributos td*
+    // del tema activo (los mismos del navegador) en vez de duplicar
+    // literales por modo. cCode/cTrack/cDanger son específicos del anillo
+    // OTP y del texto de error y se mantienen.
     private val isDark get() = Ui.isDark(this)
-    private val cAccent get() = if (isDark) 0xFFFFB300.toInt() else 0xFF6D00.toInt()
-    private val cSec get() = if (isDark) 0xFF9AA0A6.toInt() else 0xFF707070.toInt()
-    private val cCard get() = when (Ui.themeMode(this)) {
-        2 -> 0xFF141414.toInt(); 1 -> 0xFF1E1E1E.toInt(); else -> 0xFFFFFFFF.toInt()
-    }
-    private val cStroke get() = when (Ui.themeMode(this)) {
-        2 -> 0xFF262626.toInt(); 1 -> 0xFF2E2E2E.toInt(); else -> 0xFFE3E3E3.toInt()
-    }
+    private val cAccent get() = Ui.orange(this)
+    private val cSec get() = Ui.text2(this)
+    private val cCard get() = Ui.card(this)
+    private val cStroke get() = Ui.divider(this)
     private val cCode get() = if (isDark) 0xFFA5D6A7.toInt() else 0xFF2E7D32.toInt()
     private val cTrack get() = if (isDark) 0xFF3C3C3C.toInt() else 0xFFD9D9D9.toInt()
     private val cDanger get() = 0xFFE53935.toInt()
@@ -1184,9 +1184,10 @@ class VaultActivity : Activity() {
             textAlign = Paint.Align.CENTER; isFakeBoldText = true
         }
         private val isDark = Ui.isDark(ctx)
-        private val cAccent = if (isDark) 0xFFFFB300.toInt() else 0xFF6D00.toInt()
+        // 5.3: naranja del navegador y paleta td* (coherente con toda la app)
+        private val cAccent = Ui.orange(ctx)
         private val cTrack = if (isDark) 0xFF3C3C3C.toInt() else 0xFFD9D9D9.toInt()
-        private val cTxt = if (isDark) 0xFFE0E0E0.toInt() else 0xFF444444.toInt()
+        private val cTxt = Ui.text(ctx)
         private val cWarn = 0xFFE53935.toInt()
 
         var seconds = 30; private set

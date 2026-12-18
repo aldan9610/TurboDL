@@ -75,6 +75,11 @@ object Ui {
     /** Naranja de acento según el tema (más claro en oscuro). */
     fun accent(ctx: Context): Int = c(ctx, android.R.attr.colorAccent)
 
+    /** Acento naranja del navegador (tdAccent): indicadores activos y
+     *  botones de acción primarios — la MISMA naranja de las barras y
+     *  puntos del navegador, en las tres variantes de tema. */
+    fun orange(ctx: Context): Int = c(ctx, R.attr.tdAccent)
+
     /** Drawable de botón plano (sin fondo, feedback al pulsar) con la
      *  paleta del tema. Hasta 4.17 resolvía el atributo de framework
      *  borderlessButtonStyle y le pasaba a getDrawable() el ID de ESTILO

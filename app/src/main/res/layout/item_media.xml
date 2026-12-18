@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- item de la lista de medios detectados en el navegador -->
+<!-- item de la lista de medios detectados en el navegador (5.3: mismo
+     estilo que la fila de descargas — badge pill naranja, tdText/tdText2) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?android:attr/selectableItemBackground"
+    android:background="?attr/tdBg"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:paddingLeft="12dp"
+    android:paddingTop="10dp"
+    android:paddingRight="12dp"
+    android:paddingBottom="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,11 +21,11 @@
             android:id="@+id/mBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/badge"
-            android:paddingLeft="5dp"
-            android:paddingTop="1dp"
-            android:paddingRight="5dp"
-            android:paddingBottom="1dp"
+            android:background="@drawable/badge_pill"
+            android:paddingLeft="7dp"
+            android:paddingTop="2dp"
+            android:paddingRight="7dp"
+            android:paddingBottom="2dp"
             android:text="MP4"
             android:textColor="#FFFFFF"
             android:textSize="9sp"
@@ -31,11 +35,12 @@
             android:id="@+id/mTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="8dp"
             android:layout_weight="1"
             android:ellipsize="middle"
             android:singleLine="true"
             android:text="ejemplo.com/video"
+            android:textColor="?attr/tdText"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -44,6 +49,7 @@
         android:id="@+id/mInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="3dp"
+        android:textColor="?attr/tdText2"
         android:textSize="11sp" />
 </LinearLayout>

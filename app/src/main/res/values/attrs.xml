@@ -20,4 +20,6 @@
     <attr name="tdDivider" format="color" />
     <!-- fondo de avatares/elementos suaves -->
     <attr name="tdSoft" format="color" />
+    <!-- acento naranja del navegador (indicadores activos, badges, CTA) -->
+    <attr name="tdAccent" format="color" />
 </resources>

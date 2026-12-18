@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- dialogo de medios detectados: lista + ordenar + limpiar -->
+<!-- dialogo de medios detectados (5.3: divisores tdDivider, botones
+     planos con el color de texto del tema) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,7 +10,7 @@
         android:id="@+id/mediaList"
         android:layout_width="match_parent"
         android:layout_height="340dp"
-        android:divider="@color/divider"
+        android:divider="?attr/tdDivider"
         android:dividerHeight="1dp" />
 
     <LinearLayout
@@ -25,6 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Ordenar: por detección"
+            android:textColor="?attr/tdText2"
             android:textSize="12sp" />
 
         <Button
@@ -33,6 +35,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Limpiar"
+            android:textColor="?attr/tdText2"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

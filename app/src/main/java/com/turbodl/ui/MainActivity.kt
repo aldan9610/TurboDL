@@ -412,6 +412,10 @@ class MainActivity : Activity() {
             adapter.refill()
             adapter.notifyDataSetChanged()
             updateFooter()
+            // 5.3: estado vacío visible solo sin descargas (estilo página
+            // de inicio del navegador, texto tdText3 centrado)
+            findViewById<TextView>(R.id.txtEmpty)?.visibility =
+                if (eng.tasks.isEmpty()) View.VISIBLE else View.GONE
         }
     }
 
@@ -448,6 +452,17 @@ class MainActivity : Activity() {
         val editHeaders = v.findViewById<EditText>(R.id.editHeaders)
         val chkQueue = v.findViewById<CheckBox>(R.id.chkQueue)
         editUrl.setText(prefill)
+
+        // 5.3: campos con el fondo del tema (tdCard teñido sobre input_bg)
+        // y barra de conexiones en el naranja del navegador
+        val fieldTint = android.content.res.ColorStateList.valueOf(Ui.card(this))
+        listOf(editUrl, editName, editHeaders).forEach {
+            it.background?.setTintList(fieldTint)
+            it.setTextColor(Ui.text(this))
+            it.setHintTextColor(Ui.text3(this))
+        }
+        seek.progressTintList = android.content.res.ColorStateList.valueOf(Ui.orange(this))
+        seek.thumbTintList = seek.progressTintList
 
         spinKind.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             arrayOf("Auto", "HTTP(S)", "FTP/FTPS", "HLS (m3u8)", "DASH (mpd)", "Torrent"))
@@ -936,7 +951,12 @@ class MainActivity : Activity() {
 
         override fun getView(pos: Int, convertView: View?, parent: ViewGroup?): View {
             val v = convertView ?: LayoutInflater.from(this@MainActivity)
-                .inflate(R.layout.item_task, parent, false)
+                .inflate(R.layout.item_task, parent, false).apply {
+                    // 5.3: feedback al pulsar con la paleta del tema
+                    // (igual que las filas del navegador), en vez del
+                    // resalte amarillo del framework
+                    background = Ui.listSelector(this@MainActivity)
+                }
             val t = getItem(pos)
             val badge = v.findViewById<TextView>(R.id.txtBadge)
             val name = v.findViewById<TextView>(R.id.txtName)
@@ -962,10 +982,22 @@ class MainActivity : Activity() {
                 St.MERGING -> "🔀"
                 else -> ""
             }
+            // 5.3: color del estado con la paleta del navegador — naranja
+            // activo, error en rojo, resto neutro (antes sin color = el
+            // textView heredaba el primario del tema Material)
+            state.setTextColor(when (t.state) {
+                St.RUNNING, St.MERGING -> Ui.orange(this@MainActivity)
+                St.ERROR -> 0xFFE53935.toInt()
+                else -> Ui.text2(this@MainActivity)
+            })
 
             // progreso: bytes si hay total real; si no, segmentos (HLS/DASH)
             val compactView = eng.sp.getBoolean("compactView", false)
             val pct = t.pct()
+            // 5.3: barra de progreso teñida con el naranja del navegador
+            prog.progressTintList = android.content.res.ColorStateList
+                .valueOf(Ui.orange(this@MainActivity))
+            prog.indeterminateTintList = prog.progressTintList
             if (pct >= 0) {
                 prog.isIndeterminate = false
                 prog.progress = (pct * 10).coerceIn(0, 1000)

@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- item de la lista de tareas -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- item de la lista de tareas (5.3: rediseño con el lenguaje del
+     navegador) — badge pill redondeado en naranja tdAccent (como el FAB
+     del navegador), nombre en tdText, info en tdText2 y estado con
+     color de acento al estar activo. -->
+<LinearLayout xmlns:android="http://schemas/android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?android:attr/selectableItemBackground"
+    android:background="?attr/tdBg"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:paddingLeft="12dp"
+    android:paddingTop="10dp"
+    android:paddingRight="12dp"
+    android:paddingBottom="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,11 +23,11 @@
             android:id="@+id/txtBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/badge"
-            android:paddingLeft="5dp"
-            android:paddingTop="1dp"
-            android:paddingRight="5dp"
-            android:paddingBottom="1dp"
+            android:background="@drawable/badge_pill"
+            android:paddingLeft="7dp"
+            android:paddingTop="2dp"
+            android:paddingRight="7dp"
+            android:paddingBottom="2dp"
             android:text="HTTP"
             android:textColor="#FFFFFF"
             android:textSize="9sp"
@@ -31,12 +37,12 @@
             android:id="@+id/txtName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="8dp"
             android:layout_weight="1"
             android:ellipsize="middle"
             android:singleLine="true"
             android:text="archivo"
-            android:textAppearance="?android:attr/textAppearanceListItem"
+            android:textColor="?attr/tdText"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -46,20 +52,23 @@
             android:layout_height="wrap_content"
             android:layout_marginLeft="6dp"
             android:text=""
-            android:textSize="10sp" />
+            android:textColor="?attr/tdText2"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <ProgressBar
         android:id="@+id/prog"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_height="4dp"
+        android:layout_marginTop="6dp"
         android:max="1000" />
 
     <TextView
         android:id="@+id/txtInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="?attr/tdText2"
         android:textSize="11sp" />
 </LinearLayout>

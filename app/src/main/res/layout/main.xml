@@ -1,25 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 5.3 (rediseño de interfaz): MainActivity con el mismo lenguaje visual
+     del navegador — barra superior plana (tdBar) con título+subtítulo y
+     botones borderless, lista con divisores tdDivider y barra inferior
+     de acciones plana como la del navegador (botones iguales con peso 1).
+     Sustituye la toolbar naranja Material de 4.x, que era la única gran
+     superficie de color saturado de toda la app. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/tdBg"
     android:orientation="vertical">
 
-    <!-- barra superior con menu lateral y menu de opciones -->
+    <!-- barra superior plana (estilo navegador): menú + título/subtítulo + más -->
     <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/primary"
+        android:layout_height="56dp"
+        android:background="?attr/tdBar"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="4dp">
+        android:paddingLeft="4dp"
+        android:paddingRight="4dp">
 
         <Button
             android:id="@+id/btnMenu"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="44dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
+            android:contentDescription="Abrir el menú lateral"
             android:text="&#9776;"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/tdText"
             android:textSize="20sp" />
 
         <LinearLayout
@@ -32,8 +42,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="TurboDL"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
+                android:textColor="?attr/tdText"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -41,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Listo"
-                android:textColor="#FFE0B2"
+                android:textColor="?attr/tdText2"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -49,11 +59,17 @@
             android:id="@+id/btnMore"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="44dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
+            android:contentDescription="Más opciones"
             android:text="&#8942;"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/tdText"
             android:textSize="20sp" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/tdDivider" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -64,10 +80,24 @@
             android:id="@+id/list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:divider="@color/divider"
+            android:divider="?attr/tdDivider"
             android:dividerHeight="1dp" />
 
-        <!-- cajon lateral -->
+        <!-- estado vacío: mensaje centrado estilo página de inicio del navegador -->
+        <TextView
+            android:id="@+id/txtEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:paddingLeft="40dp"
+            android:paddingRight="40dp"
+            android:text="Sin descargas todavía.\n\nAñade un enlace con + o abre el navegador."
+            android:textColor="?attr/tdText3"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <!-- cajon lateral (mismo estilo plano) -->
         <View
             android:id="@+id/dim"
             android:layout_width="match_parent"
@@ -77,36 +107,41 @@
 
         <LinearLayout
             android:id="@+id/drawer"
-            android:layout_width="270dp"
+            android:layout_width="288dp"
             android:layout_height="match_parent"
             android:layout_gravity="start"
-            android:background="?android:attr/colorBackground"
+            android:background="?attr/tdCard"
             android:elevation="4dp"
             android:orientation="vertical"
             android:visibility="gone">
 
+            <!-- cabecera del cajón: nombre + lema en la paleta del tema -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/primary"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="18dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="TurboDL"
-                    android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textColor="?attr/tdText"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Descargas multipropósito"
-                    android:textColor="#FFE0B2"
-                    android:textSize="11sp" />
+                    android:textColor="?attr/tdText2"
+                    android:textSize="12sp" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/tdDivider" />
 
             <TextView
                 android:id="@+id/dNav"
@@ -150,39 +185,48 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- barra inferior de acciones -->
+    <!-- barra inferior de acciones: plana como la del navegador,
+         botones borderless iguales (peso 1) -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/tdDivider" />
+
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/bar"
-        android:orientation="horizontal"
-        android:padding="4dp">
+        android:layout_height="52dp"
+        android:background="?attr/tdBar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnAdd"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="&#10133; Añadir"
-            android:textSize="12sp" />
+            android:textColor="?attr/tdText"
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnBrowser"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="Navegador"
-            android:textSize="12sp" />
+            android:textColor="?attr/tdText"
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnAll"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="&#9654; Todo"
-            android:textSize="12sp" />
+            android:textColor="?attr/tdText"
+            android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

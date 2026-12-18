@@ -2185,7 +2185,7 @@ class BrowserActivity : Activity(), Bridge.Host {
         val bg = GradientDrawable()
         bg.cornerRadius = dp(10).toFloat()
         bg.setColor(if (p == cur) 0x30FF6D00 else 0x1F888888)
-        if (p == cur) bg.setStroke(dp(2), 0xFFFF6D00.toInt())
+        if (p == cur) bg.setStroke(dp(2), COLOR_ORANGE)
         card.background = bg
         card.findViewById<TextView>(android.R.id.button1).setOnClickListener { closeTabFromGrid(p) }
     }
@@ -5032,7 +5032,12 @@ class BrowserActivity : Activity(), Bridge.Host {
         val changeBtn = Button(this)
         changeBtn.text = "CAMBIAR"
         changeBtn.setTextColor(0xFFFFFFFF.toInt())
-        changeBtn.setBackgroundColor(0xFFF5A623.toInt())
+        // 5.3: pill naranja del tema (mismo CTA que Onboarding/Lock)
+        changeBtn.stateListAnimator = null
+        changeBtn.background = GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat()
+            setColor(Ui.orange(this@BrowserActivity))
+        }
         changeBtn.setPadding(dp(16), dp(12), dp(16), dp(12))
         changeBtn.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT).apply { weight = 1f }
         btnRow.addView(cancelBtn)

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import com.turbodl.R
@@ -45,6 +46,7 @@ class ToolsActivity : Activity() {
         val scroll = ScrollView(this)
         root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
+        root.setBackgroundColor(Ui.bg(this))
         root.setPadding(0, dp(8), 0, dp(24))
         scroll.addView(root)
         setContentView(scroll)
@@ -57,6 +59,10 @@ class ToolsActivity : Activity() {
 
     private fun buildUi() {
         root.removeAllViews()
+
+        // 5.3: barra superior plana igual que el navegador (‹ + título +
+        //     subtítulo) — igual que Ajustes
+        topBar("Herramientas", "Utilidades del descargador")
 
         header("Archivos")
         row("🧩 Combinar archivos", "Une las partes divididas en orden " +
@@ -113,12 +119,50 @@ class ToolsActivity : Activity() {
 
     // ---- mismo estilo de filas que Ajustes (header + row) ----
 
+    /** Cabecera de pantalla (5.3): barra plana estilo navegador. */
+    private fun topBar(title: String, sub: String) {
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.gravity = android.view.Gravity.CENTER_VERTICAL
+        bar.setBackgroundColor(Ui.bar(this))
+        val back = Button(this)
+        back.text = "‹"
+        back.textSize = 22f
+        back.setTextColor(Ui.text(this))
+        back.background = Ui.borderless(this)
+        back.minWidth = dp(52)
+        back.contentDescription = "Volver"
+        back.setOnClickListener { finish() }
+        bar.addView(back, LinearLayout.LayoutParams(dp(52), dp(52)))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        val t1 = TextView(this)
+        t1.text = title
+        t1.textSize = 17f
+        t1.setTypeface(t1.typeface, Typeface.BOLD)
+        t1.setTextColor(Ui.text(this))
+        col.addView(t1)
+        val t2 = TextView(this)
+        t2.text = sub
+        t2.textSize = 11f
+        t2.setTextColor(Ui.text2(this))
+        col.addView(t2)
+        bar.addView(col, LinearLayout.LayoutParams(
+            0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(bar)
+        val div = android.view.View(this)
+        div.setBackgroundColor(Ui.divider(this))
+        root.addView(div, LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+    }
+
     private fun header(t: String) {
         val h = TextView(this)
         h.text = t
         h.textSize = 13f
         h.setTypeface(h.typeface, Typeface.BOLD)
-        h.setTextColor(Ui.accent(this))
+        // 5.3: naranja del navegador (tdAccent), igual que Ajustes
+        h.setTextColor(Ui.orange(this))
         h.setPadding(dp(20), dp(24), dp(20), dp(6))
         root.addView(h)
     }

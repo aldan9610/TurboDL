@@ -41,6 +41,7 @@ class OnboardingActivity : Activity() {
         super.onCreate(savedInstanceState)
         raiz = LinearLayout(this)
         raiz.orientation = LinearLayout.VERTICAL
+        raiz.setBackgroundColor(Ui.bg(this))
         setContentView(raiz)
         Ui.styleAll(findViewById(android.R.id.content))
         build()
@@ -75,6 +76,8 @@ class OnboardingActivity : Activity() {
         val v = TextView(this)
         v.text = t
         v.textSize = 22f
+        v.setTypeface(v.typeface, android.graphics.Typeface.BOLD)
+        v.setTextColor(Ui.text(this))
         v.setPadding(0, dp(8), 0, dp(10))
         cuerpo.addView(v)
     }
@@ -83,16 +86,31 @@ class OnboardingActivity : Activity() {
         val v = TextView(this)
         v.text = t
         v.textSize = 14f
+        v.setTextColor(Ui.text2(this))
         v.setPadding(0, dp(6), 0, dp(6))
         cuerpo.addView(v)
     }
 
+    /** Botón de acción con estilo del navegador: pill relleno con el
+     *  naranja de acento (como el FAB de descargas detectadas). */
     private fun btn(label: String, f: () -> Unit): Button {
         val b = Button(this)
         b.text = label
+        b.setTextColor(0xFFFFFFFF.toInt())
+        b.textSize = 14f
+        b.setAllCaps(false)
+        b.stateListAnimator = null
+        b.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat()
+            setColor(Ui.orange(this@OnboardingActivity))
+        }
+        val p = dp(12)
+        b.setPadding(p, p, p, p)
         b.setOnClickListener { f() }
-        cuerpo.addView(b, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val lp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(8)
+        cuerpo.addView(b, lp)
         return b
     }
 
@@ -102,23 +120,31 @@ class OnboardingActivity : Activity() {
         fila.setPadding(dp(16), dp(8), dp(16), dp(16))
         fila.gravity = Gravity.CENTER_VERTICAL
         if (paso > 0) {
-            val atras = Button(this)
-            atras.text = "← Atrás"
+            val atras = flat("← Atrás")
             atras.setOnClickListener { paso--; build() }
             fila.addView(atras)
         }
-        val saltar = Button(this)
-        saltar.text = "Saltar"
+        val saltar = flat("Saltar")
         saltar.setOnClickListener { terminar() }
         fila.addView(saltar, LinearLayout.LayoutParams(0,
             ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val seguir = Button(this)
-        seguir.text = if (paso >= 4) "Empezar a descargar ✔" else "Continuar →"
+        val seguir = flat(if (paso >= 4) "Empezar a descargar ✔" else "Continuar →")
         seguir.setOnClickListener {
             if (paso >= 4) terminar() else { paso++; build() }
         }
         fila.addView(seguir)
         return fila
+    }
+
+    /** Botón plano borderless con la paleta td (estilo barra del navegador). */
+    private fun flat(label: String): Button {
+        val b = Button(this)
+        b.text = label
+        b.textSize = 14f
+        b.setTextColor(Ui.text2(this))
+        b.setAllCaps(false)
+        b.background = Ui.borderless(this)
+        return b
     }
 
     private fun terminar() {
@@ -134,6 +160,7 @@ class OnboardingActivity : Activity() {
         val logo = TextView(this)
         logo.text = "⚡"
         logo.textSize = 48f
+        logo.setTextColor(Ui.orange(this))
         logo.gravity = Gravity.CENTER
         cuerpo.addView(logo, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(80)))
