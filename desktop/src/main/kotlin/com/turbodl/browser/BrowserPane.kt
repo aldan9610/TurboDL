@@ -35,6 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.turbodl.desktop.DesktopEngine
@@ -58,6 +63,7 @@ fun BrowserPane(
     model: BrowserModel,
     host: BrowserHost,
     tick: Int,
+    onExitToMain: () -> Unit = {},
 ) {
     // la decisión del usuario sobre la descarga ofertada
     var deciding by remember { mutableStateOf<BrowserModel.DownloadOffer?>(null) }
@@ -82,7 +88,7 @@ fun BrowserPane(
 
     Column(Modifier.fillMaxSize()) {
         TabStrip(model, tick)
-        OmniboxBar(model, jcef, host, tick)
+        OmniboxBar(model, jcef, host, tick, onExitToMain)
         Spacer(Modifier.height(1.dp).background(MaterialTheme.colorScheme.outline))
 
         if (!model.ready) {
@@ -153,11 +159,28 @@ private fun TabStrip(model: BrowserModel, tick: Int) {
 }
 
 @Composable
-private fun OmniboxBar(model: BrowserModel, jcef: JcefEngine, host: BrowserHost, tick: Int) {
+private fun OmniboxBar(
+    model: BrowserModel,
+    jcef: JcefEngine,
+    host: BrowserHost,
+    tick: Int,
+    onExitToMain: () -> Unit,
+) {
     val t = model.tab()
     var text by remember(t?.uid) { mutableStateOf(t?.url ?: "") }
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
+        // 5.3: botón ⌂ ÚNICO (mismo flujo que el ⌂ de Android): con página
+        // activa cierra la pestaña (todo limpio → NewTabPage si era la
+        // última); en tab limpia/sin navegar sale a la vista principal.
+        TextButton(onClick = {
+            val cur = model.tab()
+            if (cur != null && cur.url.isNotEmpty() && cur.url != "about:blank") {
+                model.closeTab(model.current)
+            } else {
+                onExitToMain()
+            }
+        }) { Text("⌂") }
         // atrás/adelante con el historial del modelo
         TextButton(enabled = t != null && model.canBack(t),
             onClick = {
@@ -177,7 +200,17 @@ private fun OmniboxBar(model: BrowserModel, jcef: JcefEngine, host: BrowserHost,
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
+                // 5.3: Enter navega (comportamiento de navegador de escritorio;
+                // antes solo el botón "Ir")
+                .onPreviewKeyEvent {
+                    if (it.key == Key.Enter && it.type == KeyEventType.KeyUp) {
+                        val url = model.omniboxToUrl(text)
+                        text = url
+                        host.loadIn(t ?: model.newTab(), url)
+                        true
+                    } else false
+                },
             singleLine = true,
             leadingIcon = {
                 Text(if (model.isSecure(text)) "🔒" else "🔓", fontSize = 12.sp)

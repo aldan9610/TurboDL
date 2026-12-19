@@ -415,25 +415,10 @@
             android:textColor="?attr/tdText"
             android:textSize="20sp" />
 
-        <!-- 4.13: botón "App" — volver al MENÚ PRINCIPAL de TurboDL
-             (MainActivity) desde el navegador. Antes (4.2.3–4.12) este
-             botón solo mostraba la vista de accesos DENTRO del navegador
-             (icono ▖, imposible de distinguir de btnHome ⌂ — reportado).
-             Ahora cierra el navegador y abre el menú principal; las
-             pestañas se persisten antes de salir y se restauran al
-             reabrir el navegador. -->
-        <Button
-            android:id="@+id/btnMainHome"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:contentDescription="Volver al menú principal de TurboDL"
-            android:text="App"
-            android:textStyle="bold"
-            android:textColor="?attr/tdText"
-            android:textSize="15sp" />
-
+        <!-- 5.3: el botón duplicado "App" (btnMainHome, 4.13) se ELIMINA.
+             El ⌂ único (btnHome) hace ambos trabajos: 1er toque cierra la
+             pestaña activa y deja todo limpio; 2º toque (o tab ya limpia)
+             sale a la vista principal de la aplicación. -->
         <Button
             android:id="@+id/btnTabCount"
             style="?android:attr/borderlessButtonStyle"

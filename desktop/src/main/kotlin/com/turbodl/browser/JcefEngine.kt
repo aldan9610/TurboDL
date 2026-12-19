@@ -74,6 +74,15 @@ class JcefEngine(
                 // bundle extraído del classpath (jar de natives incluido
                 // en el paquete) — nunca descarga de red
                 builder.setInstallDir(installDir ?: File(engine.homeDataDir(), "cef"))
+                // TURBODL_CEF_SW=1 (CI/Xvfb/sin GPU): render por software.
+                // JCEF lanza la inicialización nativa en el hilo de la UI
+                // (CefApp lo delega al EDT) y sin GL real el proceso GPU
+                // puede colgar ese arranque para siempre; sin GPU de
+                // Chromium la inicialización completa y la UI responde.
+                if (System.getenv("TURBODL_CEF_SW") == "1") {
+                    builder.addJcefArgs("--disable-gpu", "--disable-gpu-compositing",
+                        "--no-sandbox")
+                }
                 val st = builder.cefSettings
                 st.windowless_rendering_enabled = false
                 // cookies/caché persistentes por perfil de usuario

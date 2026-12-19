@@ -195,7 +195,10 @@ fun App(
                     Box(Modifier.weight(1f)) {
                         when (section) {
                             0 -> DownloadsSection(engine, tick)
-                            1 -> com.turbodl.browser.BrowserPane(engine, jcef, browserModel, host, tick)
+                            1 -> com.turbodl.browser.BrowserPane(
+                                engine, jcef, browserModel, host, tick,
+                                onExitToMain = { section = 0 },   // ⌂ en tab limpia → vista principal (Descargas)
+                            )
                             2 -> NotesSection(engine, tick)
                             3 -> VaultSection(engine, tick)
                             else -> HistorySection(engine, tick, onOpenInBrowser = { url ->

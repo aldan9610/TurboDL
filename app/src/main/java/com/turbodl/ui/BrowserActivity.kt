@@ -666,16 +666,12 @@ class BrowserActivity : Activity(), Bridge.Host {
         //   2º toque (cuando la vista principal ya está visible): la
         //   oculta y deja el campo listo para escribir una nueva búsqueda.
         findViewById<Button>(R.id.btnHome).setOnClickListener { onHomePressed() }
-        // 4.13/4.14: botón "App" — vuelve al MENÚ PRINCIPAL de la
-        // aplicación (MainActivity) en un solo toque. Antes (4.2.5–4.12)
-        // este botón solo mostraba la vista de accesos DENTRO del
-        // navegador, lo que lo hacía parecer un duplicado de btnHome y su
-        // icono ▖ no decía nada (lo reportaste). La acción vive en
-        // exitToMainMenu(), compartida con el atrás del sistema y la
-        // celda "🏠 Menú principal" del menú ☰. El botón ⌂ (btnHome)
-        // conserva su flujo de 2 toques DENTRO del navegador; ☰ → Salir
-        // sigue cerrando la app entera.
-        findViewById<Button>(R.id.btnMainHome).setOnClickListener { exitToMainMenu() }
+        // 5.3: el botón "App" (btnMainHome, 4.13) desaparece — era un
+        // duplicado del ⌂. El flujo completo vive en onHomePressed():
+        // 1er toque cierra la pestaña activa (todo limpio); 2º toque (o
+        // tab ya limpia) sale a la vista principal con exitToMainMenu(),
+        // compartida con el atrás del sistema y la celda "🏠 Menú
+        // principal" del menú ☰. ☰ → Salir sigue cerrando la app entera.
         btnVideos.setOnClickListener { hideSheets(); showDetected() }
         btnDesk.setOnClickListener { toggleDesktop() }
         btnTabCount.setOnClickListener { showTabSheet() }
@@ -1490,22 +1486,17 @@ class BrowserActivity : Activity(), Bridge.Host {
     }
 
     /**
-     * 4.2.5 (redefinido): flujo del botón Home del navegador.
+     * 5.3 (redefinido): flujo del botón Home del navegador — UN solo botón
+     * ⌂ con comportamiento normal (el botón "App" duplicado se eliminó).
      *
-     * Lo que pediste: "el botón de Home debería limpiar toda la búsqueda
-     * de la pestaña donde esté navegando, y cuando le dé de nuevo y no
-     * haya nada en la búsqueda, debería ir a la vista principal de la
-     * aplicación".
-     *
-     *   · 1er toque: si la pestaña actual tiene una página/URL cargada,
-     *     la LIMPIA por completo: descarga about:blank, vacía t.url,
-     *     vacía la barra de dirección y marca t.cleared=true (para que
-     *     onPageStarted/onPageFinished/ensureWv no resuciten la URL vieja).
-     *     NO muestra la vista principal — el usuario sigue en el navegador
-     *     con todo limpio, listo para una nueva búsqueda.
-     *   · 2º toque (cuando ya no hay nada que limpiar): va a la vista
-     *     principal de la aplicación (homeOverlay con los paneles de
-     *     accesos directos).
+     *   · 1er toque: si la pestaña actual tiene una página activa, se
+     *     ELIMINA con closeTab(): destruye su WebView, purga los medios
+     *     detectados de la pestaña y, si era la única, deja una pestaña
+     *     nueva vacía — todo limpio.
+     *   · 2º toque, o primer toque cuando ya estás en una pestaña limpia
+     *     sin navegación: sale a la VISTA PRINCIPAL DE LA APLICACIÓN con
+     *     exitToMainMenu() (MainActivity); las pestañas se persisten antes
+     *     de salir y se restauran al reabrir el navegador.
      */
     private fun onHomePressed() {
         val t = tabs.getOrNull(cur)
@@ -1513,38 +1504,14 @@ class BrowserActivity : Activity(), Bridge.Host {
             (t.url.isNotEmpty() && t.url != "about:blank") &&
             !t.cleared
         if (hasContent) {
-            // 1er toque: limpiar la búsqueda de esta pestaña.
-            try { t?.wv?.loadUrl("about:blank") } catch (e: Exception) { }
-            t?.url = ""
-            t?.title = ""
-            t?.cleared = true   //Bloquear que la URL reviva
-            t?.showHome = false
-            // Limpia los medios detectados de esta pestaña.
-            synchronized(detected) {
-                val uid = t?.uid ?: -1
-                detected.values.removeAll { it.tabUid == uid }
-            }
-            // Limpia la barra de dirección y el botón X.
-            suppressSuggest = true
-            editUrl.setText("")
-            editUrl.hint = "Página de inicio"
-            suppressSuggest = false
-            findViewById<Button>(R.id.btnClear).visibility = View.GONE
-            // Oculta la vista principal si estuviera visible: el 1er toque
-            // NO va a la vista principal, solo limpia la pestaña.
-            showHome(false)
+            // 1er toque: borrar la página activa (cierra la pestaña) y
+            // dejar todo limpio.
             hideKb()
-            renderStrip()
-            persistTabs()
-            toast("Pestaña limpiada. Toca Home de nuevo para ir a la vista principal")
+            closeTab(cur)
         } else {
-            // 2º toque: no hay nada que limpiar → ir a la vista principal.
-            showHome(true)
-            editUrl.setText("")
-            editUrl.hint = "Página de inicio"
-            findViewById<Button>(R.id.btnClear).visibility = View.GONE
-            editUrl.requestFocus()
-            showKb()
+            // 2º toque (o tab sin navegación): vista principal de la app.
+            hideKb()
+            exitToMainMenu()
         }
     }
 
